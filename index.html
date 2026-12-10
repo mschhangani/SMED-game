@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Pharma SMED Pit-Stop — Sterile Vial Suite</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  :root{--bg:#edf2f7;--card:#fff;--soft:#f8fafc;--navy:#0b1528;--ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;--bd:#e2e8f0;--blue:#2563eb;--blueS:#eff6ff;--green:#10b981;--greenD:#047857;--greenS:#ecfdf5;--red:#e11d48;--redS:#fff1f2;--amber:#f59e0b;--amberD:#b45309;--amberS:#fffbeb;--violet:#7c3aed;--violetS:#f5f3ff;--teal:#0d9488;--tealS:#f0fdfa}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{margin:0;padding:0;width:100%;height:100%;background:radial-gradient(circle at top,#1e293b,#091120);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;color:var(--ink);overflow:hidden}
+  #app{position:relative;width:100%;max-width:440px;height:100dvh;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 80px rgba(0,0,0,.45);transition:max-width .25s ease}
+  #app.admin-wide{max-width:1120px}
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);opacity:0;pointer-events:none;transform:translateY(12px);transition:opacity .24s ease,transform .24s ease;overflow:hidden}
+  .screen.active{opacity:1;pointer-events:auto;transform:translateY(0);z-index:5}
+  .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:13px 15px 22px}
+  .scroll::-webkit-scrollbar{width:0}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:13px 14px;box-shadow:0 2px 10px rgba(11,21,40,.06)}
+  .tnum{font-variant-numeric:tabular-nums}.ico{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+  .btn{width:100%;border:none;border-radius:14px;padding:13px 16px;font-size:14.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,opacity .15s}
+  .btn:active{transform:scale(.97)}.btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+  .btn-p{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;box-shadow:0 7px 18px rgba(37,99,235,.26)}
+  .btn-g{background:linear-gradient(135deg,#10b981,#059669);color:#fff;box-shadow:0 7px 18px rgba(16,185,129,.24)}
+  .btn-r{background:linear-gradient(135deg,#e11d48,#be123c);color:#fff;box-shadow:0 7px 18px rgba(225,29,72,.22)}
+  .btn-d{background:linear-gradient(135deg,#0b1528,#1e293b);color:#fff}
+  .btn-o{background:#fff;color:var(--ink);border:1.5px solid var(--bd)}
+  .btn-sm{padding:8px 12px;font-size:12px;border-radius:11px;width:auto}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.025em;text-transform:uppercase;white-space:nowrap}
+  .p-b{background:var(--blueS);color:var(--blue)}.p-g{background:var(--greenS);color:var(--greenD)}.p-r{background:var(--redS);color:var(--red)}.p-a{background:var(--amberS);color:var(--amberD)}.p-v{background:var(--violetS);color:var(--violet)}.p-t{background:var(--tealS);color:var(--teal)}.p-s{background:#e2e8f0;color:#334155}
+  .hud{height:56px;padding:7px 14px;background:#fff;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
+  .hud-d{background:var(--navy);border-bottom-color:rgba(255,255,255,.08);color:#fff}
+  .foot{padding:11px 15px calc(11px + env(safe-area-inset-bottom));background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border-top:1px solid var(--bd);display:flex;gap:9px;align-items:center;flex-shrink:0}
+  .sdot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .st-run{background:var(--greenS);color:var(--greenD)}.st-run .sdot{background:var(--green);box-shadow:0 0 0 3px rgba(16,185,129,.22)}
+  .st-stp{background:var(--redS);color:var(--red)}.st-stp .sdot{background:var(--red);animation:pr 1s infinite}
+  @keyframes pr{0%,100%{box-shadow:0 0 0 0 rgba(225,29,72,.5)}50%{box-shadow:0 0 0 5px rgba(225,29,72,0)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  /* Welcome */
+  .hero{background:linear-gradient(150deg,#0b1528,#16294d 62%,#1d4ed8);color:#fff;padding:22px 18px 20px;flex-shrink:0;position:relative;overflow:hidden}
+  .hero-row{display:flex;align-items:center;gap:13px;position:relative;z-index:1}
+  .hmark{width:54px;height:54px;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;flex-shrink:0}
+  .hero h1{margin:0;font-size:21px;font-weight:900;letter-spacing:-.03em}.hero p{margin:4px 0 0;font-size:12px;color:rgba(255,255,255,.8)}
+  .flbl{display:block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--ink2);margin-bottom:5px}
+  .inp{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid var(--bd);background:var(--soft);font-size:14px;font-weight:700;color:var(--ink);outline:none}
+  .inp:focus{border-color:var(--blue);background:#fff}
+  .srow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .schip{padding:9px 6px;border-radius:11px;border:1.5px solid var(--bd);background:var(--soft);font-size:12.5px;font-weight:800;color:var(--ink2);text-align:center;cursor:pointer}
+  .schip.on{border-color:var(--blue);background:var(--blueS);color:var(--blue)}
+  .rprev{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:9px}
+  .rpc{background:var(--soft);border:1px solid var(--bd);border-radius:11px;padding:7px 4px;text-align:center}.rpc b{display:block;font-size:10px;color:var(--blue)}.rpc span{font-size:10.5px;font-weight:700;color:var(--ink2)}
+  /* Wait & Brief */
+  .wait-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+  .wring{width:64px;height:64px;border-radius:50%;border:4px solid #dbeafe;border-top-color:var(--blue);animation:spin 1.1s linear infinite;margin-bottom:16px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .deck{flex:1;display:flex;flex-direction:column;justify-content:center;padding:18px}
+  .scard{background:#fff;border-radius:24px;padding:26px 20px;border:1px solid var(--bd);box-shadow:0 12px 30px rgba(11,21,40,.1);text-align:center;min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .sart{width:106px;height:106px;border-radius:26px;display:grid;place-items:center;margin-bottom:16px}
+  .sdots{display:flex;justify-content:center;gap:7px;margin-top:16px}.sdot-i{width:8px;height:8px;border-radius:99px;background:#cbd5e1;transition:all .2s}.sdot-i.on{width:26px;background:var(--blue)}
+  /* Stage */
+  .cbox{background:linear-gradient(180deg,#dce5f0,#e7eef6);padding:8px 10px 6px;display:flex;justify-content:center;flex-shrink:0}
+  #suiteCanvas{width:100%;max-width:416px;aspect-ratio:400/305;border-radius:18px;background:#eef4fa;box-shadow:0 10px 26px rgba(11,21,40,.14);border:1.5px solid #cbd5e1;display:block}
+  .slower{flex:1;display:flex;flex-direction:column;min-height:0;background:#fff;border-top:1px solid var(--bd)}
+  .sstrip{padding:8px 14px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--soft);flex-shrink:0}
+  .squeue{flex:1;overflow-y:auto;padding:9px 14px calc(12px + env(safe-area-inset-bottom))}
+  .squeue::-webkit-scrollbar{width:0}
+  .lrow{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:12px;margin-bottom:6px;border:1px solid var(--bd);background:#fff;font-size:12px;font-weight:700}
+  .lrow.act{border-color:var(--blue);background:var(--blueS)}.lrow.dn{background:var(--soft);color:var(--ink2)}
+  /* Charts & Debrief */
+  .mstrip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  .mbox{background:#fff;border:1px solid var(--bd);border-radius:15px;padding:10px 6px;text-align:center}
+  .mval{font-size:19px;font-weight:900;letter-spacing:-.025em}.mlbl{font-size:9px;font-weight:800;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+  .ccard{background:#fff;border:1px solid var(--bd);border-radius:18px;padding:13px 13px 11px;margin-bottom:10px;box-shadow:0 2px 10px rgba(11,21,40,.05)}
+  .chead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+  .ctitle{font-size:11.5px;font-weight:900;text-transform:uppercase;letter-spacing:.05em}
+  .smed-t{border:1px solid var(--bd);border-radius:14px;overflow:hidden;background:#fff}
+  .smed-h{display:grid;grid-template-columns:96px 1fr 1.6fr;font-size:9px;font-weight:900;text-transform:uppercase;border-bottom:1px solid var(--bd)}
+  .smed-h>div{padding:7px 6px}.h-t{background:var(--soft);color:var(--ink2)}.h-e{background:#ecfdf5;color:var(--greenD);text-align:right;border-right:2px dashed #0f172a}.h-i{background:#fff1f2;color:var(--red)}
+  .smed-r{display:grid;grid-template-columns:96px 1fr 1.6fr;border-bottom:1px solid #f1f5f9;min-height:35px}
+  .smed-r:last-child{border-bottom:none}
+  .slbl{padding:5px 6px;display:flex;flex-direction:column;justify-content:center;border-right:1px solid #f1f5f9}
+  .slbl-m{font-size:10.5px;font-weight:800;line-height:1.15}.slbl-k{font-size:8.5px;font-weight:800;color:var(--violet);margin-top:2px}
+  .sext{background:rgba(236,253,245,.55);border-right:2px dashed #0f172a;padding:6px 5px;display:flex;align-items:center;justify-content:flex-end;gap:4px}
+  .sint{background:rgba(255,241,242,.4);padding:6px;display:flex;align-items:center;gap:5px}
+  .bext{height:13px;border-radius:4px;background:var(--green);min-width:10px}
+  .bstk{height:13px;display:flex;gap:1.5px;align-items:center}.sc{height:100%;background:var(--blue);border-radius:3px}.sw{height:100%;border-radius:3px}
+  .bval{font-size:9.5px;font-weight:900;white-space:nowrap}
+  .lrow-leg{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;justify-content:center}
+  .leg{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:var(--ink2)}.ldot{width:8px;height:8px;border-radius:3px}
+  /* R2 Sort */
+  .sstrip-dark{background:var(--navy);color:#fff;border-radius:16px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .spcard{background:#fff;border:2px solid var(--bd);border-radius:22px;padding:22px 18px;text-align:center;min-height:188px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 12px 28px rgba(11,21,40,.09);margin-bottom:12px;transition:all .2s}
+  .spcard.ok{border-color:var(--green);background:var(--greenS)}.spcard.shk{animation:shake .34s;border-color:var(--red);background:var(--redS)}
+  .sfb{border-radius:14px;padding:11px 13px;font-size:12px;font-weight:700;line-height:1.4;border:1.5px solid var(--bd);background:#fff;color:var(--ink2);display:flex;align-items:center;gap:9px;min-height:58px}
+  .sacts{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%}
+  /* R3 Kaizen */
+  .bbar{background:var(--navy);color:#fff;border-radius:16px;padding:11px 14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .cpips{display:flex;gap:3.5px;margin-top:5px}.cpip{width:13px;height:6px;border-radius:3px;background:rgba(255,255,255,.18)}.cpip.on{background:#38bdf8}.cpip.u{background:#10b981}
+  .kzc{background:#fff;border:2px solid var(--bd);border-radius:16px;padding:11px 12px;margin-bottom:8px;cursor:pointer;transition:all .15s}
+  .kzc.pk{border-color:var(--blue);background:var(--blueS)}.kzc.lk{border-color:var(--green);background:var(--greenS);opacity:.86;cursor:default}
+  .kztop{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
+  .kzico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex-shrink:0}
+  /* R4 Balance */
+  .brow{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:9px 10px;border-radius:13px;background:#fff;border:1.5px solid var(--bd);margin-bottom:7px}
+  .obtn{width:26px;height:26px;border-radius:8px;border:1.5px solid var(--bd);background:var(--soft);font-size:10px;font-weight:900;color:var(--ink2);cursor:pointer;display:grid;place-items:center}
+  .opbtn{border:none;border-radius:9px;padding:6px 10px;font-size:11px;font-weight:900;cursor:pointer;min-width:52px}
+  .op1{background:var(--blueS);color:var(--blue)}.op2{background:var(--tealS);color:var(--teal)}
+  /* Final & Admin */
+  .podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;align-items:end;margin:8px 0 12px}
+  .pslot{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:11px 6px;text-align:center}
+  .pslot.g1{border:2px solid #f59e0b;background:linear-gradient(180deg,#fffbeb,#fff);padding:15px 6px}
+  .lbrow{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:13px;background:#fff;border:1px solid var(--bd);margin-bottom:6px}
+  .lbrow.me{border:2px solid var(--blue);background:var(--blueS)}
+  .agrid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:860px){.agrid{grid-template-columns:310px 1fr;align-items:start}}
+  .akpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .tpill{display:flex;background:#e2e8f0;border-radius:12px;padding:3px}
+  .tpill button{flex:1;border:none;background:transparent;padding:8px 6px;border-radius:9px;font-size:11px;font-weight:900;color:var(--ink2);cursor:pointer}
+  .tpill button.on{background:#fff;color:var(--navy);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+  .phbtn{width:100%;border:1.5px solid var(--bd);background:#fff;border-radius:12px;padding:9px 12px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;cursor:pointer;color:var(--ink)}
+  .phbtn.on{border-color:var(--blue);background:var(--blueS);color:var(--blue)}
+  .atwrap{overflow-x:auto;border:1px solid var(--bd);border-radius:14px;background:#fff}
+  .atbl{width:100%;border-collapse:collapse;font-size:12px}
+  .atbl th{background:var(--soft);color:var(--ink2);font-size:10px;font-weight:900;text-transform:uppercase;padding:9px 8px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}
+  .atbl td{padding:8px;border-bottom:1px solid #f1f5f9;font-weight:700;white-space:nowrap}
+  .toast{position:absolute;left:14px;right:14px;bottom:76px;background:var(--navy);color:#fff;padding:11px 13px;border-radius:14px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:9px;box-shadow:0 14px 32px rgba(11,21,40,.34);transform:translateY(20px);opacity:0;pointer-events:none;transition:all .22s;z-index:40}
+  .toast.show{transform:translateY(0);opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- SCREEN 0: WELCOME -->
+<section id="scr-welcome" class="screen active">
+  <div class="hero">
+    <div class="hero-row">
+      <div class="hmark" id="hero-logo"></div>
+      <div><h1>Pharma SMED Pit-Stop</h1><p>Sterile Vial Filling &amp; Capping Suite • 10 mL to 20 mL</p></div>
+    </div>
+  </div>
+  <div class="scroll">
+    <div class="card" style="margin-bottom:11px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <span style="font-size:11px;font-weight:900;text-transform:uppercase;color:var(--ink2)">Team Check-In</span>
+        <span id="conn-pill" class="pill p-a">Local Practice Mode</span>
+      </div>
+      <div style="margin-bottom:10px"><label class="flbl">Operator / Team Name</label><input id="inp-name" class="inp" type="text" placeholder="e.g. Line-2 Crew / Amit" maxlength="22" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px">
+        <div><label class="flbl">Room Code</label><input id="inp-room" class="inp tnum" type="text" value="SUITE-01" maxlength="10" style="text-transform:uppercase" /></div>
+        <div><label class="flbl">SMED Target</label><div class="inp tnum" style="background:var(--greenS);border-color:#a7f3d0;color:var(--greenD);text-align:center">Under 10:00</div></div>
+      </div>
+      <label class="flbl">Shift</label>
+      <div class="srow" id="shift-picker">
+        <div class="schip on" data-shift="Shift A">Shift A</div>
+        <div class="schip" data-shift="Shift B">Shift B</div>
+        <div class="schip" data-shift="Shift C">Shift C</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:11px;padding:12px 13px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;font-weight:900;text-transform:uppercase">4-Round Workshop Flow</span><span class="pill p-b">1,000 Pts</span></div>
+      <div class="rprev">
+        <div class="rpc"><b>R1</b><span>Baseline</span></div>
+        <div class="rpc"><b>R2</b><span>Separate</span></div>
+        <div class="rpc"><b>R3</b><span>Kaizen</span></div>
+        <div class="rpc"><b>R4</b><span>Pit-Crew</span></div>
+      </div>
+    </div>
+    <button class="btn btn-o btn-sm" style="width:100%" onclick="openAdminAuth()"><span class="ico" id="ico-admin"></span><span>Facilitator / Admin Console</span></button>
+  </div>
+  <div class="foot"><button class="btn btn-p" onclick="joinRoomAsPlayer()"><span id="join-btn-txt">Join Workshop Room</span><span class="ico" id="ico-go"></span></button></div>
+</section>
+
+<!-- SCREEN 1: WAITING ROOM -->
+<section id="scr-wait" class="screen">
+  <div class="hud hud-d">
+    <span id="wait-room-pill" class="pill" style="background:rgba(56,189,248,.2);color:#7dd3fc">ROOM: SUITE-01</span>
+    <span id="wait-count-pill" class="pill" style="background:rgba(255,255,255,.14);color:#fff">1 Team Joined</span>
+  </div>
+  <div class="wait-wrap">
+    <div class="wring"></div>
+    <span id="wait-badge" class="pill p-b" style="margin-bottom:9px">Lobby Ready</span>
+    <h2 id="wait-title" style="margin:0 0 8px;font-size:21px;font-weight:900">Waiting for Facilitator</h2>
+    <p id="wait-desc" style="margin:0;font-size:13.5px;color:var(--ink2);line-height:1.48;max-width:300px"></p>
+    <div id="wait-summary-box" class="card" style="margin-top:16px;width:100%;font-size:12.5px;font-weight:800"></div>
+  </div>
+  <div id="wait-local-footer" class="foot" style="display:none"><button class="btn btn-p" onclick="localAdvanceFromWait()">Continue Now</button></div>
+</section>
+
+<!-- SCREEN 2: BRIEFING -->
+<section id="scr-brief" class="screen">
+  <div class="hud"><span id="brief-pill" class="pill p-b">Round 1 of 4</span><span id="brief-step" class="tnum" style="font-size:12px;font-weight:800;color:var(--ink3)">1 / 2</span></div>
+  <div class="deck"><div id="brief-slot"></div><div id="brief-dots" class="sdots"></div></div>
+  <div class="foot">
+    <button id="brief-prev" class="btn btn-o btn-sm" onclick="briefPrev()" style="display:none">Back</button>
+    <button id="brief-next" class="btn btn-p" onclick="briefNext()">Next</button>
+  </div>
+</section>
+
+<!-- SCREEN 3: LIVE STERILE SUITE STAGE -->
+<section id="scr-stage" class="screen">
+  <div class="hud">
+    <span id="stage-pill" class="pill p-b">R1 • Baseline</span>
+    <div style="text-align:center"><div style="font-size:8.5px;font-weight:800;letter-spacing:.09em;color:var(--ink3);text-transform:uppercase">Line Downtime</div><div id="stage-timer" class="tnum" style="font-size:21px;font-weight:900;line-height:1.05">00:00</div></div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <span id="stage-status" class="pill st-run"><span class="sdot"></span><span id="stage-status-txt">RUN</span></span>
+      <button id="btn-mute" class="btn btn-o btn-sm" style="padding:6px 8px" onclick="toggleMute()"></button>
+    </div>
+  </div>
+  <div class="cbox"><canvas id="suiteCanvas"></canvas></div>
+  <div class="slower">
+    <div class="sstrip">
+      <div style="min-width:0;flex:1">
+        <div id="dock-title" style="font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Observing changeover...</div>
+        <div style="display:flex;gap:6px;margin-top:3px;align-items:center"><span class="pill p-s tnum" id="dock-walk-pill">Walk: 0m</span><span class="pill p-b" id="dock-tag-pill" style="display:none"></span></div>
+      </div>
+      <button id="btn-speed" class="btn btn-o btn-sm tnum" onclick="cycleSpeed()">1x</button>
+    </div>
+    <div id="stage-queue" class="squeue"></div>
+  </div>
+</section>
+
+<!-- SCREEN 4: SMED X-RAY DEBRIEF -->
+<section id="scr-debrief" class="screen">
+  <div class="hud"><span id="deb-pill" class="pill p-b">Round 1 X-Ray</span><span id="deb-delta" class="pill p-r">Baseline</span></div>
+  <div class="scroll">
+    <div class="mstrip">
+      <div class="mbox"><div id="deb-time" class="mval tnum" style="color:var(--red)">65:00</div><div class="mlbl">Downtime</div></div>
+      <div class="mbox"><div id="deb-waste" class="mval tnum" style="color:var(--amberD)">71%</div><div class="mlbl">Stop Waste</div></div>
+      <div class="mbox"><div id="deb-dist" class="mval tnum" style="color:var(--blue)">140m</div><div class="mlbl">Walked</div></div>
+    </div>
+    <div class="card" style="margin-bottom:10px;padding:11px 13px;background:var(--blueS);border-color:#bfdbfe">
+      <div id="deb-ins-title" style="font-size:12.5px;font-weight:900;color:#1e3a8a"></div>
+      <div id="deb-ins-body" style="font-size:12px;color:#1e40af;line-height:1.4;margin-top:2px"></div>
+    </div>
+    <div class="ccard">
+      <div class="chead"><span class="ctitle">Downtime Split &amp; Progress</span><span class="pill p-g">Goal &lt; 10m</span></div>
+      <div style="display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center"><div id="deb-donut" style="display:grid;place-items:center"></div><div id="deb-trend"></div></div>
+    </div>
+    <div class="ccard">
+      <div class="chead"><span class="ctitle">External vs. Internal X-Ray</span><span class="pill p-s">Stop Line = 0m</span></div>
+      <div id="deb-split-chart"></div>
+      <div class="lrow-leg">
+        <span class="leg"><i class="ldot" style="background:#10b981"></i>External</span>
+        <span class="leg"><i class="ldot" style="background:#2563eb"></i>Core</span>
+        <span class="leg"><i class="ldot" style="background:#f59e0b"></i>Walk</span>
+        <span class="leg"><i class="ldot" style="background:#e11d48"></i>Search/Wait</span>
+        <span class="leg"><i class="ldot" style="background:#7c3aed"></i>Bolts</span>
+        <span class="leg"><i class="ldot" style="background:#be123c"></i>Adjust</span>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><button id="deb-next-btn" class="btn btn-p" onclick="finishDebrief()">Continue to Round 2</button></div>
+</section>
+
+<!-- SCREEN 5: ROUND 2 GAMIFIED SORTING (200 PTS) -->
+<section id="scr-sort" class="screen">
+  <div class="hud"><span class="pill p-g">Round 2 • Classify Tasks</span><span id="sort-prog-pill" class="pill p-s tnum">Task 1 / 8</span></div>
+  <div class="scroll">
+    <div class="sstrip-dark">
+      <div><div style="font-size:9px;font-weight:800;color:#94a3b8;text-transform:uppercase">Sorting Score</div><div id="sort-pts" class="tnum" style="font-size:17px;font-weight:900;color:#34d399">0 / 200 pts</div></div>
+      <div style="text-align:right"><span id="sort-streak" class="pill" style="background:rgba(56,189,248,.18);color:#7dd3fc">Streak: 0</span><div id="sort-saved-txt" class="tnum" style="font-size:10.5px;color:#cbd5e1;margin-top:4px">External Shifted: 0m</div></div>
+    </div>
+    <div id="sort-card-slot"></div>
+    <div id="sort-fb" class="sfb"></div>
+  </div>
+  <div class="foot">
+    <div class="sacts">
+      <button id="btn-sort-ext" class="btn btn-g" onclick="submitSortChoice(true)">EXTERNAL<br><span style="font-size:10px;font-weight:700;opacity:.9">Line Running</span></button>
+      <button id="btn-sort-int" class="btn btn-r" onclick="submitSortChoice(false)">INTERNAL<br><span style="font-size:10px;font-weight:700;opacity:.9">Line Stopped</span></button>
+    </div>
+  </div>
+</section>
+
+<!-- SCREEN 6: ROUND 3 & BONUS KAIZEN BUDGET -->
+<section id="scr-kaizen" class="screen">
+  <div class="hud"><span id="kz-screen-pill" class="pill p-v">Round 3 • Kaizen Budget</span><span id="kz-spend-pill" class="pill p-a tnum">10 Cr Left</span></div>
+  <div class="scroll">
+    <div class="bbar">
+      <div>
+        <div style="font-size:9.5px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.07em">Plant Engineering Budget</div>
+        <div id="kz-budget-txt" class="tnum" style="font-size:15px;font-weight:900;margin-top:1px">10 / 10 Credits Available</div>
+        <div id="kz-pips" class="cpips"></div>
+      </div>
+      <div style="text-align:right;max-width:130px;font-size:10.5px;font-weight:700;color:#cbd5e1;line-height:1.3">Target the largest internal stoppage bottlenecks</div>
+    </div>
+    <div id="kz-list"></div>
+  </div>
+  <div class="foot"><button id="kz-go-btn" class="btn btn-p" onclick="confirmKaizenPortfolio()">Deploy Upgrades &amp; Run Line</button></div>
+</section>
+
+<!-- SCREEN 7: ROUND 4 DETAILED 9-TASK PARALLEL BALANCING -->
+<section id="scr-crew" class="screen">
+  <div class="hud"><span class="pill p-b">Round 4 • Crew Balance</span><span id="crew-est" class="pill p-a tnum">Finish: --:--</span></div>
+  <div class="scroll">
+    <div class="card" style="margin-bottom:9px;padding:10px 12px;background:var(--blueS);border-color:#bfdbfe">
+      <div style="font-size:12px;font-weight:900;color:#1e3a8a">How to Build Your 2-Operator Pit-Crew Plan</div>
+      <div style="font-size:11.5px;color:#1e40af;line-height:1.4;margin-top:3px">
+        1. Tap <b>Op 1 / Op 2</b> to assign each of the 9 internal tasks.<br>
+        2. Use <b>&#9650; / &#9660;</b> to order tasks — dependent tasks wait for their prerequisite.<br>
+        3. Cut amber <b>WAIT</b> gaps to achieve the fastest final time under 10:00!
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:9px;padding:10px 12px;background:var(--violetS);border-color:#ddd6fe;display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <div><div style="font-size:12px;font-weight:900;color:#5b21b6">+4 Bonus Engineering Credits</div><div id="crew-bonus-sub" style="font-size:11px;color:#6d28d9">Add final line upgrades before locking plan</div></div>
+      <button class="btn btn-d btn-sm" onclick="openKaizenBoard(true)">Upgrades</button>
+    </div>
+    <div class="ccard" style="padding:11px">
+      <div class="chead" style="margin-bottom:6px"><span class="ctitle">Critical-Path Parallel Schedule</span><span id="crew-eff" class="pill p-a tnum">Balance --%</span></div>
+      <div id="crew-gantt"></div>
+      <div id="crew-stats-row" style="display:flex;justify-content:space-between;margin-top:7px;font-size:10.5px;font-weight:800;color:var(--ink2)"></div>
+    </div>
+    <div style="font-size:10px;font-weight:800;color:var(--ink3);text-transform:uppercase;margin:2px 2px 6px">Assign Operator &amp; Sequence (9 Tasks)</div>
+    <div id="crew-list"></div>
+  </div>
+  <div class="foot"><button class="btn btn-g" onclick="runRound4()">Execute Final Pit-Stop Run</button></div>
+</section>
+
+<!-- SCREEN 8: FINAL CHAMPIONSHIP & WATERFALL -->
+<section id="scr-final" class="screen">
+  <div class="hud hud-d"><span class="pill" style="background:rgba(16,185,129,.2);color:#6ee7b7">Final Results</span><span id="final-room-pill" class="pill" style="background:rgba(255,255,255,.12);color:#fff">SUITE-01</span></div>
+  <div class="scroll">
+    <div class="card" style="text-align:center;background:linear-gradient(145deg,#0b1528,#162b52 62%,#1d4ed8);color:#fff;border:none;margin-bottom:10px;padding:16px 14px">
+      <div style="font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#93c5fd">Final Round 4 Changeover Time</div>
+      <div id="final-big-time" class="tnum" style="font-size:40px;font-weight:900;letter-spacing:-.03em;margin:2px 0">08:12</div>
+      <div style="display:flex;justify-content:center;gap:8px;margin-top:5px">
+        <span id="final-drop-pill" class="pill" style="background:rgba(16,185,129,.22);color:#6ee7b7">-87% vs Baseline</span>
+        <span id="final-score-pill" class="pill" style="background:rgba(255,255,255,.16);color:#fff">940 / 1000 pts</span>
+      </div>
+    </div>
+    <div class="ccard">
+      <div class="chead"><span class="ctitle">Round-by-Round Changeover Waterfall</span><span class="pill p-g">10m Target</span></div>
+      <div id="final-waterfall"></div>
+    </div>
+    <div class="ccard" style="padding:12px">
+      <div class="chead" style="margin-bottom:8px"><span class="ctitle">Score Breakdown (Total 1,000 Pts)</span></div>
+      <div id="score-breakdown" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+    </div>
+    <div class="ccard" style="padding:12px">
+      <div class="chead" style="margin-bottom:8px"><span class="ctitle">Live Room Leaderboard</span><span id="lb-count-pill" class="pill p-b">Live</span></div>
+      <div id="podium-box" class="podium"></div>
+      <div id="lb-list"></div>
+    </div>
+  </div>
+  <div class="foot"><button class="btn btn-o btn-sm" onclick="resetToHome()">Home</button><button class="btn btn-p" onclick="refreshPlayerLeaderboard()">Refresh Leaderboard</button></div>
+</section>
+
+<!-- SCREEN 9: FACILITATOR / ADMIN CONSOLE -->
+<section id="scr-admin" class="screen">
+  <div class="hud hud-d">
+    <div style="display:flex;align-items:center;gap:8px"><span class="pill" style="background:rgba(56,189,248,.2);color:#7dd3fc">FACILITATOR CONSOLE</span><span id="adm-conn-pill" class="pill" style="background:rgba(245,158,11,.22);color:#fcd34d">Local Demo</span></div>
+    <div style="display:flex;gap:7px">
+      <button class="btn btn-o btn-sm" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2)" onclick="exportAdminCSV()">CSV</button>
+      <button class="btn btn-o btn-sm" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2)" onclick="exitAdminConsole()">Exit</button>
+    </div>
+  </div>
+  <div class="scroll">
+    <div class="agrid">
+      <div>
+        <div class="card" style="margin-bottom:11px">
+          <div class="flbl">Active Workshop Room</div>
+          <div style="display:flex;gap:7px;margin-top:6px"><input id="adm-room-inp" class="inp tnum" value="SUITE-01" style="text-transform:uppercase;font-size:15px" /><button class="btn btn-p btn-sm" onclick="adminAttachRoom()">Open</button></div>
+          <div style="display:flex;gap:7px;margin-top:8px"><button class="btn btn-o btn-sm" style="flex:1" onclick="copyRoomJoinLink()">Copy Link</button><button class="btn btn-o btn-sm" style="flex:1" onclick="adminSeedDemoTeams()">+8 Demo Teams</button></div>
+        </div>
+        <div class="card" style="margin-bottom:11px">
+          <div class="flbl" style="margin-bottom:6px">Workshop Pacing Mode</div>
+          <div class="tpill"><button id="tog-gated" class="on" onclick="adminSetMode('gated')">Round-by-Round</button><button id="tog-free" onclick="adminSetMode('self')">Self-Paced</button></div>
+          <div id="adm-mode-help" style="font-size:11px;color:var(--ink2);margin-top:7px;line-height:1.38"></div>
+        </div>
+        <div class="card">
+          <div class="flbl" style="margin-bottom:8px">Live Room Phase Control</div>
+          <button class="phbtn on" id="ph-lobby" onclick="adminSetPhase('lobby')"><span>0. Lobby (Joining)</span><span class="pill p-s">Wait</span></button>
+          <button class="phbtn" id="ph-r1" onclick="adminSetPhase('r1')"><span>1. Launch Round 1</span><span class="pill p-b">65m</span></button>
+          <button class="phbtn" id="ph-r2" onclick="adminSetPhase('r2')"><span>2. Unlock Round 2</span><span class="pill p-g">Sort</span></button>
+          <button class="phbtn" id="ph-r3" onclick="adminSetPhase('r3')"><span>3. Unlock Round 3</span><span class="pill p-v">10 Cr</span></button>
+          <button class="phbtn" id="ph-r4" onclick="adminSetPhase('r4')"><span>4. Unlock Round 4</span><span class="pill p-t">&lt;10m</span></button>
+          <button class="phbtn" id="ph-final" onclick="adminSetPhase('final')"><span>5. Reveal Leaderboard</span><span class="pill p-a">Podium</span></button>
+          <button class="btn btn-r btn-sm" style="width:100%;margin-top:7px" onclick="adminResetRoom()">Reset Room &amp; Clear Teams</button>
+        </div>
+      </div>
+      <div>
+        <div class="akpi">
+          <div class="mbox"><div id="ak-teams" class="mval tnum" style="color:var(--blue)">0</div><div class="mlbl">Joined</div></div>
+          <div class="mbox"><div id="ak-done" class="mval tnum" style="color:var(--greenD)">0</div><div class="mlbl">Finished</div></div>
+          <div class="mbox"><div id="ak-avg" class="mval tnum" style="color:var(--violet)">--:--</div><div class="mlbl">Avg R4</div></div>
+          <div class="mbox"><div id="ak-best" class="mval tnum" style="color:var(--amberD)">--:--</div><div class="mlbl">Best R4</div></div>
+        </div>
+        <div class="card" style="padding:11px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap">
+            <span class="ctitle">Live Team Progress &amp; Leaderboard</span>
+            <input id="adm-search" class="inp" placeholder="Filter team / shift..." style="width:180px;padding:7px 10px;font-size:12px" oninput="renderAdminTable()" />
+          </div>
+          <div class="atwrap">
+            <table class="atbl">
+              <thead><tr><th>#</th><th>Team</th><th>Status</th><th>R1</th><th>R2</th><th>R3</th><th>R4 Final</th><th>Sort</th><th>Kzn</th><th>Bal</th><th>Score</th></tr></thead>
+              <tbody id="adm-tbody"><tr><td colspan="11" style="text-align:center;color:var(--ink3);padding:24px">Waiting for teams...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="toast" class="toast"><span id="toast-ico" class="ico"></span><span id="toast-msg"></span></div>
+</div>
+
+<script>
+/* ===== FIREBASE CONFIG (Paste your Web Config here for live 50-phone sync) ===== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCIHEn0zOdVwgRXQyzYOC1USlUYB4PXZ0I",
+  authDomain: "pff-biosol.firebaseapp.com",
+  databaseURL: "https://pff-biosol-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "pff-biosol",
+  storageBucket: "pff-biosol.firebasestorage.app",
+  messagingSenderId: "551925162514",
+  appId: "1:551925162514:web:5bc5c389b271d11f052ecb"
+};
+const ADMIN_PIN = "1234";
+
+let fbDb = null;
+if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL && window.firebase) {
+  try { if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG); fbDb = firebase.database(); } catch(e) {}
+}
+
+const Sync = {
+  online: Boolean(fbDb), sRef: null, rRef: null,
+  key: r => `smed_v9_${r}`,
+  lget(r){ try{return JSON.parse(localStorage.getItem(this.key(r))||'{"state":{"phase":"lobby","mode":"gated","updatedAt":0},"players":{}}')}catch{return{state:{phase:'lobby',mode:'gated',updatedAt:0},players:{}}} },
+  lset(r,d){ localStorage.setItem(this.key(r),JSON.stringify(d)); },
+  watchState(r,cb){ this.unwatchState(); if(this.online){ this.sRef=fbDb.ref(`rooms/${r}/state`); this.sRef.on('value',s=>cb(s.val()||{phase:'lobby',mode:'gated'})); } else cb(this.lget(r).state); },
+  unwatchState(){ if(this.sRef){this.sRef.off();this.sRef=null;} },
+  async upsert(r,pid,patch){ const p={...patch,id:pid,updatedAt:Date.now()}; if(this.online) await fbDb.ref(`rooms/${r}/players/${pid}`).update(p); else{const d=this.lget(r);d.players[pid]={...(d.players[pid]||{}),...p};this.lset(r,d);} },
+  async players(r){ if(this.online){const s=await fbDb.ref(`rooms/${r}/players`).once('value');return Object.values(s.val()||{});} return Object.values(this.lget(r).players||{}); },
+  watchAdmin(r,cb){
+    this.unwatchAdmin(); let t=null,lat=null; const emit=v=>{lat=v;if(!t)t=setTimeout(()=>{t=null;cb(lat)},250);};
+    if(this.online){ this.rRef=fbDb.ref(`rooms/${r}`); this.rRef.on('value',s=>{const v=s.val()||{};emit({state:v.state||{phase:'lobby',mode:'gated'},players:v.players||{}});}); }
+    else emit(this.lget(r));
+  },
+  unwatchAdmin(){ if(this.rRef){this.rRef.off();this.rRef=null;} },
+  async setState(r,patch){ const n={...patch,updatedAt:Date.now()}; if(this.online) await fbDb.ref(`rooms/${r}/state`).update(n); else{const d=this.lget(r);d.state={...d.state,...n};this.lset(r,d);} },
+  async clear(r){ const f={state:{phase:'lobby',mode:'gated',updatedAt:Date.now()},players:{}}; if(this.online) await fbDb.ref(`rooms/${r}`).set(f); else this.lset(r,f); }
+};
+
+/* ===== VECTOR ICONS (ZERO EMOJIS) ===== */
+const svg=(b,s=20,v='0 0 24 24')=>`<svg width="${s}" height="${s}" viewBox="${v}" fill="none" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
+const I={
+  logo:(s=30)=>svg(`<rect x="5" y="7" width="10" height="14" rx="2.5" fill="#fff"/><rect x="7" y="3" width="6" height="4" rx="1.2" fill="#f97316"/><rect x="6.6" y="13" width="6.8" height="6.4" rx="1.2" fill="#38bdf8"/><circle cx="17.5" cy="8" r="4.6" fill="#10b981" stroke="#0b1528" stroke-width="1.4"/><path d="M17.5 6v2.1l1.5 1" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>`,s),
+  arr:(s=16)=>svg(`<path d="M5 12h14m-5-5 5 5-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,s),
+  adm:(s=16)=>svg(`<rect x="3" y="4" width="18" height="12" rx="2.5" fill="#38bdf8" fill-opacity=".2" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 16v4M7 11l3-2.5 2.5 2L16.5 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`,s),
+  sOn:(s=15)=>svg(`<path d="M11 5 6 9H3v6h3l5 4V5Z" fill="#2563eb" fill-opacity=".2" stroke="#2563eb" stroke-width="1.8"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"/>`,s),
+  sOff:(s=15)=>svg(`<path d="M11 5 6 9H3v6h3l5 4V5Z" fill="#94a3b8" fill-opacity=".2" stroke="#64748b" stroke-width="1.8"/><path d="m16 9 5 6m0-6-5 6" stroke="#e11d48" stroke-width="1.8" stroke-linecap="round"/>`,s),
+  shd:(s=17)=>svg(`<path d="M12 3 5 6v5.5c0 4.5 3 7.8 7 9.5 4-1.7 7-5 7-9.5V6l-7-3Z" fill="#f59e0b" fill-opacity=".22" stroke="#f59e0b" stroke-width="1.9"/><path d="M12 8.5v4m0 3h.01" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>`,s),
+  chk:(s=17)=>svg(`<circle cx="12" cy="12" r="9" fill="#10b981" fill-opacity=".2" stroke="#10b981" stroke-width="1.9"/><path d="m8.2 12.2 2.5 2.5 5.2-5.4" stroke="#10b981" stroke-width="2.2" stroke-linecap="round"/>`,s),
+  noz:()=>svg(`<rect x="3" y="4" width="18" height="5" rx="2" fill="#0ea5e9" fill-opacity=".22" stroke="#0284c7" stroke-width="1.8"/><path d="M7 9v8m5-8v10m5-8v8" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/>`,20),
+  clp:()=>svg(`<path d="M5 14a7 7 0 0 1 14 0" stroke="#10b981" stroke-width="2.2" stroke-linecap="round"/><rect x="8" y="13" width="8" height="6" rx="2" fill="#10b981" fill-opacity=".22" stroke="#059669" stroke-width="1.8"/><path d="M12 7V3m0 0 4 2" stroke="#059669" stroke-width="2" stroke-linecap="round"/>`,20),
+  ctr:()=>svg(`<rect x="4" y="5" width="16" height="14" rx="3" fill="#fff7ed" stroke="#ea580c" stroke-width="1.8"/><path d="M4 12h16" stroke="#f97316" stroke-width="2" stroke-dasharray="2.5 2"/><path d="M9 9v6m6-6v6" stroke="#ea580c" stroke-width="2" stroke-linecap="round"/>`,20),
+  crt:()=>svg(`<rect x="5" y="5" width="14" height="10" rx="2.5" fill="#10b981" fill-opacity=".18" stroke="#059669" stroke-width="1.8"/><path d="M3 5h2l1 12h13" stroke="#059669" stroke-width="1.8" stroke-linecap="round"/><circle cx="8.5" cy="19.5" r="1.7" fill="#059669"/><circle cx="16.5" cy="19.5" r="1.7" fill="#059669"/>`,20),
+  spr:()=>svg(`<path d="M9 6h6l2 5v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8l2-5Z" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/><path d="M12 3v3m4-1 3-1m-3 3 3 1" stroke="#0ea5e9" stroke-width="1.8" stroke-linecap="round"/>`,20),
+  scl:()=>svg(`<rect x="4" y="12" width="16" height="8" rx="2.5" fill="#d1fae5" stroke="#059669" stroke-width="1.8"/><path d="M7 12V8h10v4M8 16h8" stroke="#059669" stroke-width="1.8" stroke-linecap="round"/>`,20),
+  mtr:()=>svg(`<rect x="4" y="7" width="13" height="10" rx="2.5" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/><path d="M17 10h3v4h-3M8 7V5m4 2V5M7 12h7" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>`,20),
+  cam:()=>svg(`<rect x="3" y="6" width="18" height="12" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/><circle cx="12" cy="12" r="3.5" fill="#94a3b8" stroke="#334155" stroke-width="1.6"/>`,20),
+  med:(c,r,s=28)=>svg(`<circle cx="12" cy="13.5" r="7.5" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-width="2"/><path d="M8.5 3h7l-1.5 4h-4L8.5 3Z" fill="${c}"/><text x="12" y="16.8" text-anchor="middle" fill="${c}" font-size="9" font-weight="900" font-family="sans-serif">${r}</text>`,s),
+  aSuite:()=>svg(`<rect x="6" y="18" width="52" height="28" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="2.4"/><rect x="12" y="29" width="40" height="8" rx="2.5" fill="#1e293b"/><rect x="18" y="20" width="9" height="16" rx="2" fill="#fff" stroke="#2563eb" stroke-width="1.8"/><rect x="19.5" y="16.5" width="6" height="3.5" rx="1" fill="#2563eb"/><rect x="37" y="20" width="9" height="16" rx="2" fill="#fff" stroke="#ea580c" stroke-width="1.8"/><rect x="38.5" y="16.5" width="6" height="3.5" rx="1" fill="#f97316"/><path d="M29 28h6m-2-2 2 2-2 2" stroke="#0ea5e9" stroke-width="2.2" stroke-linecap="round"/>`,68,'0 0 64 64'),
+  aSplit:()=>svg(`<rect x="7" y="18" width="21" height="28" rx="6" fill="#d1fae5" stroke="#10b981" stroke-width="2.4"/><rect x="36" y="18" width="21" height="28" rx="6" fill="#ffe4e6" stroke="#e11d48" stroke-width="2.4"/><path d="M32 10v44" stroke="#0f172a" stroke-width="2.4" stroke-dasharray="4 3"/><path d="m14 32 3 3 6-6" stroke="#059669" stroke-width="2.6" stroke-linecap="round"/><path d="M43 29h7M43 35h7" stroke="#e11d48" stroke-width="2.6" stroke-linecap="round"/>`,68,'0 0 64 64'),
+  aBud:()=>svg(`<circle cx="32" cy="32" r="20" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.4"/><path d="M32 17v30M24 25c0-3 3.5-5 8-5s8 2 8 5-3.5 5-8 5-8 2-8 5 3.5 5 8 5 8-2 8-5" stroke="#5b21b6" stroke-width="2.6" stroke-linecap="round"/>`,68,'0 0 64 64'),
+  aCrew:()=>svg(`<rect x="16" y="22" width="32" height="20" rx="5" fill="#dbeafe" stroke="#2563eb" stroke-width="2.2"/><circle cx="24" cy="13" r="5" fill="#2563eb"/><circle cx="40" cy="51" r="5" fill="#0d9488"/><path d="M12 13h6M30 13h22M12 51h22M46 51h6" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 3"/>`,68,'0 0 64 64')
+};
+
+/* ===== AUDIO ===== */
+let aCtx=null,muted=false;
+function tone(f,d=.08,t='sine',v=.07,to=null){if(muted)return;try{if(!aCtx)aCtx=new(window.AudioContext||window.webkitAudioContext)();if(aCtx.state==='suspended')aCtx.resume();const o=aCtx.createOscillator(),g=aCtx.createGain();o.type=t;o.frequency.setValueAtTime(f,aCtx.currentTime);if(to)o.frequency.exponentialRampToValueAtTime(to,aCtx.currentTime+d);g.gain.setValueAtTime(v,aCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,aCtx.currentTime+d);o.connect(g);g.connect(aCtx.destination);o.start();o.stop(aCtx.currentTime+d);}catch{}}
+const SFX={tap:()=>tone(520,.04,'triangle',.05,620),ok:()=>{tone(523,.07);setTimeout(()=>tone(784,.12),60)},snap:()=>{tone(860,.05,'triangle',.08,1280);setTimeout(()=>tone(1174,.08),45)},err:()=>{tone(210,.1,'sawtooth',.06,145);setTimeout(()=>tone(155,.12,'sawtooth',.05),95)},door:()=>tone(260,.16,'sine',.05,390),win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.18,'triangle',.08),i*80))};
+function toggleMute(){muted=!muted;document.getElementById('btn-mute').innerHTML=muted?I.sOff():I.sOn();}
+
+/* ===== DOMAIN DATA (65.0m BASELINE: 22.0m External + 43.0m Internal) ===== */
+const WCOL={walk:{l:'Walk',c:'#f59e0b'},search:{l:'Search/Wait',c:'#e11d48'},bolts:{l:'Bolts',c:'#7c3aed'},adjust:{l:'Adjust',c:'#be123c'}};
+const ACTS=[
+  {id:'parts',name:'Stage 20 mL Change Parts',short:'20mL Parts',core:2.0,waste:6.5,w:'walk',ext:true,sx:350,tx:246,car:'starwheel',desc:'Retrieve the 20 mL orange starwheel and guide rails from the Format Store.',ok:'Correct! Change parts can be staged outside the RABS while Batch A runs.',err:'Try again — staging parts outside the machine does not require stopping Batch A.'},
+  {id:'bmr',name:'Complete BMR & QA Line Docs',short:'BMR & QA',core:2.0,waste:4.0,w:'walk',ext:true,sx:356,tx:304,car:'bmr',desc:'Verify Batch B documentation, labels, and QA pre-clearance sign-off sheets.',ok:'Correct! BMR paperwork can be completed at the desk while the line runs.',err:'Try again — BMR paperwork happens outside while Batch A continues filling.'},
+  {id:'tools',name:'Gather Allen Keys & Gauges',short:'Tools Prep',core:1.5,waste:6.0,w:'search',ext:true,sx:350,tx:232,car:'tools',desc:'Collect the 13 mm Allen key, torque wrench, and height gauge from the Tool Crib.',ok:'Correct! Tools should be kitted and ready before the last Batch A vial exits.',err:'Try again — hunting for tools during downtime is waste. Kit them while running.'},
+  {id:'clear',name:'Line Clearance & IPA Wipe',short:'Line Clear',core:3.5,waste:2.5,w:'walk',ext:false,sx:140,tx:196,car:'spray',desc:'Remove all remaining 10 mL Batch A vials, sanitize deck with IPA, and log clearance.',ok:'Correct! GMP requires the line to be stopped and empty for line clearance.',err:'GMP Lock: Line clearance cannot be performed while Batch A vials are running.'},
+  {id:'wash',name:'Wash & Autoclave 6-Head Nozzles',short:'Nozzle SIP',core:2.5,waste:11.5,w:'search',ext:false,sx:48,tx:198,car:'nozzle',desc:'Dismantle the active 6-head filling manifold, wash it, and run a 121°C autoclave cycle.',ok:'Correct! With only one nozzle set on the line today, it must stop to be washed.',err:'Process Lock: The active nozzles are filling Batch A and cannot be removed yet.'},
+  {id:'star',name:'Swap Starwheel & Guide Rails',short:'Starwheel',core:3.0,waste:7.0,w:'bolts',ext:false,sx:126,tx:126,car:'starwheel',desc:'Open the RABS hood, loosen 12 Allen bolts, remove the 10 mL starwheel, and mount the 20 mL set.',ok:'Correct! RABS interlock requires a full stop before touching moving starwheels.',err:'RABS Safety Lock: Never open doors or unbolt rotating starwheels while running.'},
+  {id:'align',name:'Filler Stroke & Capper Align',short:'Align & Set',core:2.5,waste:5.5,w:'adjust',ext:false,sx:264,tx:264,car:null,desc:'Adjust nozzle plunge height, dosing stroke, and Alu-capper head height for 20 mL vials.',ok:'Correct! Mechanical head adjustments must happen inside the stopped monoblock.',err:'Equipment Lock: Filler and capper alignment require the line to be stopped.'},
+  {id:'ipc',name:'First-Vial IPC Weight & Torque',short:'First IPC',core:2.0,waste:3.0,w:'walk',ext:false,sx:356,tx:292,car:'vial',desc:'Fill the first 20 mL setup vials and check fill weight and cap crimp torque for QA release.',ok:'Correct! First-vial IPC requires newly configured 20 mL vials after setup finishes.',err:'Quality Lock: You cannot test 20 mL setup vials before Batch A stops.'}
+];
+const KAIZENS=[
+  {id:'spare_nozzle',name:'Spare Pre-Sterilized Nozzle Set',cost:4,st:'6-Head Filler',ico:I.noz,bg:'#e0f2fe',desc:'Keep a second autoclaved 6-head manifold cassette line-side so washing and sterilization shift offline.'},
+  {id:'quick_clamps',name:'Quarter-Turn Cam Clamps',cost:3,st:'Starwheel & Rails',ico:I.clp,bg:'#d1fae5',desc:'Convert 12 threaded fasteners on the starwheel hub and guide rails to tool-less 90-degree cam levers.'},
+  {id:'centerline',name:'Color-Coded Centerline Stops',cost:3,st:'Filler & Capper',ico:I.ctr,bg:'#ffedd5',desc:'Install orange 20 mL mechanical hard-stops and digital height counters for first-time-right alignment.'},
+  {id:'shadow_cart',name:'Line-Side Shadow Kit Trolley',cost:2,st:'Front Service Aisle',ico:I.crt,bg:'#ccfbf1',desc:'Stage a stainless mobile cart with foam cutouts directly beside the RABS hood for instant part access.'},
+  {id:'dual_wand',name:'Dual-Sided IPA Sanitization Kit',cost:2,st:'Line Clearance',ico:I.spr,bg:'#dbeafe',desc:'Equip both sides of the monoblock with dedicated IPA spray wands and line-side reject chutes.'},
+  {id:'ipc_bench',name:'Line-Side IPC Weight & Torque Bench',cost:2,st:'Outfeed IPC',ico:I.scl,bg:'#ecfdf5',desc:'Position a calibrated check-weigher and crimp torque meter directly adjacent to the capper outfeed.'},
+  {id:'servo_belt',name:'High-Speed Servo Conveyor Drive',cost:4,st:'Main Conveyor',ico:I.mtr,bg:'#f1f5f9',desc:'Upgrade the main conveyor drive motor to increase steady-state line throughput by 15% during production runs.'},
+  {id:'vision_cam',name:'Inline Optical Cap Vision Camera',cost:3,st:'Outfeed Inspection',ico:I.cam,bg:'#f1f5f9',desc:'Install automated optical cap inspection at outfeed; includes a brief format recipe check at changeover.'}
+];
+
+function evalAct(a,k){
+  let c=a.core,w=a.waste,kz='';
+  if(a.id==='clear'){if(k.has('dual_wand')){c=2.0;w=.4;kz='Dual IPA Kit';}else if(k.has('shadow_cart')){w=1.3;kz='Shadow Cart';}}
+  if(a.id==='wash'&&k.has('spare_nozzle')){c=2.0;w=0;kz='Spare Nozzle Set';}
+  if(a.id==='star'){if(k.has('quick_clamps')){c=2.6;w=0;kz='Quick Clamps';}else if(k.has('shadow_cart')){w=5.6;kz='Shadow Cart';}}
+  if(a.id==='align'&&k.has('centerline')){c=2.2;w=0;kz='Centerline Stops';}
+  if(a.id==='ipc'){if(k.has('ipc_bench')){c=1.6;w=0;kz='Line-Side IPC';}else if(k.has('shadow_cart')){w=1.8;kz='Shadow Cart';}if(k.has('vision_cam')){w+=1.0;kz=(kz?kz+' + ':'')+'Vision (+1m)';}}
+  return {core:c,waste:w,tot:+(c+w).toFixed(1),kz};
+}
+
+/* ===== GAME STATE & BOOT ===== */
+let runTok=0;
+const G={pid:localStorage.getItem('smed_pid')||('p_'+Math.random().toString(36).slice(2,9)),player:'Line-2 Crew',room:'SUITE-01',shift:'Shift A',roomState:{phase:'lobby',mode:'gated'},doneR:0,curR:0,speed:1,times:{},dists:{},r3K:new Set(),allK:new Set(),kOrd:[],bonus:false,r4Plan:[],sc:{time:0,sort:0,kaizen:0,bal:0}};
+localStorage.setItem('smed_pid',G.pid);
+
+document.getElementById('hero-logo').innerHTML=I.logo(32);
+document.getElementById('ico-go').innerHTML=I.arr();
+document.getElementById('ico-admin').innerHTML=I.adm();
+document.getElementById('btn-mute').innerHTML=I.sOn();
+const uRoom=new URLSearchParams(location.search).get('room'); if(uRoom) document.getElementById('inp-room').value=uRoom.toUpperCase();
+if(Sync.online){
+  const cp=document.getElementById('conn-pill'); cp.className='pill p-g'; cp.textContent='Live Cloud Sync';
+  const ac=document.getElementById('adm-conn-pill'); ac.style.background='rgba(16,185,129,.22)'; ac.style.color='#6ee7b7'; ac.textContent='Firebase Live';
+}else document.getElementById('join-btn-txt').textContent='Start Solo / Local Practice';
+
+document.querySelectorAll('.schip').forEach(ch=>ch.onclick=()=>{SFX.tap();document.querySelectorAll('.schip').forEach(c=>c.classList.remove('on'));ch.classList.add('on');G.shift=ch.dataset.shift;});
+function showScreen(id){document.getElementById('app').classList.toggle('admin-wide',id==='scr-admin');document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+let tT=null; function toast(m,t='ok',ms=2500){const e=document.getElementById('toast');document.getElementById('toast-ico').innerHTML=t==='warn'?I.shd():I.chk();document.getElementById('toast-msg').textContent=m;e.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('show'),ms);}
+
+/* ===== ROOM JOIN & FACILITATOR GATING ===== */
+const PRANK={lobby:0,r1:1,r2:2,r3:3,r4:4,final:5};
+async function joinRoomAsPlayer(){
+  SFX.ok();
+  G.player=document.getElementById('inp-name').value.trim()||'Team '+G.pid.slice(-3).toUpperCase();
+  G.room=(document.getElementById('inp-room').value.trim()||'SUITE-01').toUpperCase();
+  G.doneR=0;G.curR=0;G.times={};G.dists={};G.r3K=new Set();G.allK=new Set();G.r4Plan=[];G.sc={time:0,sort:0,kaizen:0,bal:0};
+  G.kOrd=[...KAIZENS].sort(()=>Math.random()-.5);
+  await Sync.upsert(G.room,G.pid,{name:G.player,shift:G.shift,status:'Lobby',round:0,r1Sec:null,r2Sec:null,r3Sec:null,r4Sec:null,sortPts:0,kaizenPts:0,balPts:0,timePts:0,totalScore:0});
+  if(!Sync.online){G.roomState={phase:'r1',mode:'self'};launchRound(1);return;}
+  showWait('Lobby Ready','Waiting for Facilitator to Start','You are checked in. Round 1 will launch automatically when the Facilitator starts the session.');
+  Sync.watchState(G.room,st=>{G.roomState=st;handleRoomState();});
+}
+async function showWait(badge,title,desc){
+  document.getElementById('wait-room-pill').textContent=`ROOM: ${G.room}`;
+  document.getElementById('wait-badge').textContent=badge;
+  document.getElementById('wait-title').textContent=title;
+  document.getElementById('wait-desc').textContent=desc;
+  document.getElementById('wait-local-footer').style.display=Sync.online?'none':'flex';
+  document.getElementById('wait-summary-box').textContent=G.doneR>0?`${G.player} (${G.shift}) • Round ${G.doneR} Time: ${fmt(G.times[G.doneR])}`:`Checked in as ${G.player} • ${G.shift}`;
+  showScreen('scr-wait');
+  const ps=await Sync.players(G.room);
+  document.getElementById('wait-count-pill').textContent=`${ps.length} Team${ps.length===1?'':'s'} Joined`;
+}
+function handleRoomState(){
+  const act=document.querySelector('.screen.active')?.id, ph=G.roomState.phase||'lobby', md=G.roomState.mode||'gated', pr=PRANK[ph]||0;
+  if(ph==='lobby'&&act!=='scr-welcome'&&act!=='scr-admin'){runTok++;G.doneR=0;G.curR=0;showWait('Lobby Ready','Waiting for Facilitator','Session reset. Waiting for Facilitator to launch Round 1.');return;}
+  if(ph==='final'&&G.doneR>=4&&act==='scr-wait'){showChampionship();return;}
+  if(act!=='scr-wait')return;
+  const nxt=G.doneR+1;
+  if(nxt<=4&&((md==='self'&&pr>=1)||(md==='gated'&&pr>=nxt))) launchRound(nxt);
+  else if(G.doneR>=4&&(md==='self'||pr>=5)) showChampionship();
+}
+function localAdvanceFromWait(){const n=G.doneR+1;if(n<=4)launchRound(n);else showChampionship();}
+function launchRound(r){G.curR=r;Sync.upsert(G.room,G.pid,{status:`R${r} Active`,round:r});openBrief(r);}
+
+/* ===== BRIEFINGS ===== */
+const BRIEFS={
+  1:{pill:'Round 1 of 4 • Baseline Observation',cta:'Start Baseline Observation',go:()=>startR1(),cards:[
+    {bg:'#eff6ff',tag:'Grade A Vial Suite',art:I.aSuite,t:'Batch Changeover: 10 mL to 20 mL',d:'Your sterile filling and capping monoblock is switching from 10 mL Blue Cap vials to 20 mL Orange Cap vials. Secondary packing runs in a separate room.'},
+    {bg:'#fff1f2',tag:'Standardized Baseline',art:I.aSplit,t:'Observe the Current 65-Minute Process',d:'Every team starts from the same 65-minute baseline. Watch the changeover on the line and note where downtime is lost.'}
+  ]},
+  2:{pill:'Round 2 of 4 • Separate Activities',cta:'Begin Classification Challenge',go:()=>startR2Sort(),cards:[
+    {bg:'#ecfdf5',tag:'SMED Step 1 • 200 Points',art:I.aSplit,t:'Separate External vs. Internal Work',d:'Classify all 8 changeover tasks. Earn 25 points for each accurate first-try decision, then watch external tasks finish while Batch A runs.'}
+  ]},
+  3:{pill:'Round 3 of 4 • Engineering Kaizens',cta:'Open Engineering Budget',go:()=>openKaizenBoard(false),cards:[
+    {bg:'#f5f3ff',tag:'SMED Step 2 & 3 • 150 Points',art:I.aBud,t:'Invest 10 Plant Engineering Credits',d:'Review your Round 2 X-Ray and select upgrades that eliminate the largest internal stoppage bottlenecks on your vial filling line.'}
+  ]},
+  4:{pill:'Round 4 of 4 • Parallel Pit-Crew',cta:'Open Crew Scheduler',go:()=>openCrewBoard(),cards:[
+    {bg:'#eff6ff',tag:'SMED Step 4 • 650 Points',art:I.aCrew,t:'Build Your 2-Operator Pit-Stop Plan',d:'Add a second operator and 4 bonus credits. Balance 9 internal tasks across Op 1 and Op 2, respect dependencies, and push changeover under 10:00.'}
+  ]}
+};
+let bSt={r:1,i:0};
+function openBrief(r){bSt={r,i:0};document.getElementById('brief-pill').textContent=BRIEFS[r].pill;renderBrief();showScreen('scr-brief');}
+function renderBrief(){
+  const b=BRIEFS[bSt.r],c=b.cards[bSt.i];
+  document.getElementById('brief-step').textContent=`${bSt.i+1} / ${b.cards.length}`;
+  document.getElementById('brief-slot').innerHTML=`<div class="scard"><div class="sart" style="background:${c.bg}">${c.art()}</div><span class="pill p-s">${c.tag}</span><h2 style="margin:8px 0;font-size:20px;font-weight:900">${c.t}</h2><p style="margin:0;font-size:13.5px;color:var(--ink2);line-height:1.48;max-width:295px">${c.d}</p></div>`;
+  document.getElementById('brief-dots').innerHTML=b.cards.map((_,i)=>`<span class="sdot-i ${i===bSt.i?'on':''}"></span>`).join('');
+  document.getElementById('brief-prev').style.display=bSt.i>0?'inline-flex':'none';
+  document.getElementById('brief-next').innerHTML=`<span>${bSt.i===b.cards.length-1?b.cta:'Next'}</span>${I.arr()}`;
+}
+function briefPrev(){SFX.tap();if(bSt.i>0){bSt.i--;renderBrief();}}
+function briefNext(){SFX.tap();const b=BRIEFS[bSt.r];if(bSt.i<b.cards.length-1){bSt.i++;renderBrief();}else b.go();}
+
+/* ===== 3/4 ELEVATED STERILE SUITE CANVAS ENGINE ===== */
+const CW=400,CH=305; let cv,cx,raf=null,lTs=0,cT=0;
+const S={run:true,bat:'A',kz:new Set(),rabs:0,rabsT:0,clp:0,clpT:0,bx:0,sa:0,fp:0,cp:0,vials:[],steam:[],sparks:[],ban:'',bCol:'#0b1528',ft:null,act:null,sec:0,dist:0,
+  ops:[{id:1,x:185,y:276,tx:185,f:1,tr:'#2563eb',g:0,wlk:false,wrk:false,wp:0,car:null,on:true},{id:2,x:265,y:260,tx:265,f:-1,tr:'#0d9488',g:0,wlk:false,wrk:false,wp:0,car:null,on:false}],arr:[null,null]};
+function initVials(b='A'){S.bat=b;S.vials=[];for(let i=0;i<8;i++)S.vials.push({x:96+i*28,fl:i>=4?1:0,cp:i>=6,tip:false,c:b==='A'?'#2563eb':'#f97316'});}
+function setupCv(){cv=document.getElementById('suiteCanvas');cx=cv.getContext('2d');const d=Math.min(devicePixelRatio||1,2.5);cv.width=CW*d;cv.height=CH*d;cx.setTransform(d,0,0,d,0,0);if(!raf){lTs=performance.now();raf=requestAnimationFrame(loop);}}
+function loop(ts){const dt=Math.min((ts-lTs)/1000,.05);lTs=ts;cT+=dt;updSuite(dt*G.speed);drawSuite();raf=requestAnimationFrame(loop);}
+function flt(x,y,t,c='#10b981'){S.ft={x,y,t,c,l:1.75};}
+function spk(x,y,c,n=12){for(let i=0;i<n;i++){const a=Math.random()*6.28,sp=28+Math.random()*65;S.sparks.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-20,r:1.8+Math.random()*2,c,l:.55+Math.random()*.25});}}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath();}
+
+function updSuite(dt){
+  S.rabs+=(S.rabsT-S.rabs)*Math.min(1,dt*6); S.clp+=(S.clpT-S.clp)*Math.min(1,dt*9);
+  const bs=S.kz.has('servo_belt')?66:44;
+  if(S.run){
+    S.bx=(S.bx+dt*bs)%14; S.sa+=dt*(S.kz.has('servo_belt')?4.2:2.6); S.fp=(S.fp+dt*4)%6.28; S.cp=(S.cp+dt*4)%6.28;
+    for(const v of S.vials){v.x+=dt*bs;if(v.x>184&&v.fl<1)v.fl=Math.min(1,v.fl+dt*3.5);if(v.x>266)v.cp=true;if(v.x>304){v.x=92;v.fl=0;v.cp=false;v.tip=false;v.c=S.bat==='A'?'#2563eb':'#f97316';}}
+  }
+  if(S.act==='autoclave'&&Math.random()<dt*11) S.steam.push({x:30+Math.random()*36,y:122,vy:-22-Math.random()*14,r:4+Math.random()*5,l:1});
+  for(let i=S.steam.length-1;i>=0;i--){const p=S.steam[i];p.y+=p.vy*dt;p.r+=dt*6;p.l-=dt*.85;if(p.l<=0)S.steam.splice(i,1);}
+  for(let i=S.sparks.length-1;i>=0;i--){const p=S.sparks[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=120*dt;p.l-=dt;if(p.l<=0)S.sparks.splice(i,1);}
+  if(S.ft){S.ft.y-=dt*12;S.ft.l-=dt;if(S.ft.l<=0)S.ft=null;}
+  S.ops.forEach((op,idx)=>{
+    if(!op.on)return; const dx=op.tx-op.x,st=134*dt;
+    if(Math.abs(dx)>1.5){op.wlk=true;op.f=dx>0?1:-1;const m=Math.sign(dx)*Math.min(Math.abs(dx),st);op.x+=m;op.g+=dt*11.5;S.dist+=Math.abs(m)*.16;document.getElementById('dock-walk-pill').textContent=`Walk: ${Math.round(S.dist)}m`;}
+    else{op.x=op.tx;if(op.wlk){op.wlk=false;if(S.arr[idx]){const cb=S.arr[idx];S.arr[idx]=null;cb();}}if(op.wrk)op.g+=dt*8;}
+  });
+}
+
+function drawSuite(){
+  cx.clearRect(0,0,CW,CH);
+  const wg=cx.createLinearGradient(0,0,0,218);wg.addColorStop(0,'#dde7f2');wg.addColorStop(1,'#eef4fa');cx.fillStyle=wg;cx.fillRect(0,0,CW,218);
+  cx.strokeStyle='rgba(148,163,184,.32)';cx.lineWidth=1;for(let x=80;x<CW;x+=80){cx.beginPath();cx.moveTo(x,22);cx.lineTo(x,218);cx.stroke();}
+  rr(94,42,212,54,8);cx.fillStyle='rgba(255,255,255,.55)';cx.fill();cx.strokeStyle='#cbd5e1';cx.lineWidth=1.4;cx.stroke();
+  cx.fillStyle='#cbd5e1';cx.fillRect(0,0,CW,20);
+  for(let hx=104;hx<=264;hx+=80){rr(hx,4,54,12,3);cx.fillStyle='#f8fafc';cx.fill();cx.strokeStyle='#94a3b8';cx.stroke();const af=cx.createLinearGradient(0,20,0,120);af.addColorStop(0,'rgba(56,189,248,.12)');af.addColorStop(1,'rgba(56,189,248,0)');cx.fillStyle=af;cx.fillRect(hx+4,20,46,95);}
+  const fg=cx.createLinearGradient(0,218,0,CH);fg.addColorStop(0,'#d8e3ef');fg.addColorStop(1,'#c9d7e7');cx.fillStyle=fg;cx.fillRect(0,218,CW,CH-218);
+  cx.strokeStyle='#94a3b8';cx.lineWidth=1.4;cx.beginPath();cx.moveTo(0,218);cx.lineTo(CW,218);cx.stroke();
+  cx.strokeStyle='rgba(37,99,235,.22)';cx.lineWidth=2;cx.setLineDash([8,6]);cx.beginPath();cx.moveTo(12,286);cx.lineTo(CW-12,286);cx.stroke();cx.setLineDash([]);
+
+  // Autoclave (Left)
+  const ag=cx.createLinearGradient(10,114,74,114);ag.addColorStop(0,'#cbd5e1');ag.addColorStop(.5,'#f1f5f9');ag.addColorStop(1,'#94a3b8');
+  rr(10,114,64,116,8);cx.fillStyle=ag;cx.fill();cx.strokeStyle='#64748b';cx.lineWidth=1.4;cx.stroke();
+  rr(15,120,54,15,4);cx.fillStyle='#0284c7';cx.fill();cx.fillStyle='#fff';cx.font='900 7px sans-serif';cx.textAlign='center';cx.fillText('AUTOCLAVE',42,130);
+  cx.beginPath();cx.arc(42,172,21,0,6.28);cx.fillStyle=S.act==='autoclave'?'#0ea5e9':'#334155';cx.fill();cx.strokeStyle='#94a3b8';cx.lineWidth=3;cx.stroke();
+  rr(22,202,40,14,4);cx.fillStyle='#0f172a';cx.fill();cx.fillStyle=S.act==='autoclave'?'#fb7185':'#34d399';cx.font='900 7.5px monospace';cx.fillText(S.act==='autoclave'?'121C SIP':'READY',42,212);
+
+  // Tools & QA Cabinet (Right)
+  rr(326,112,64,118,8);cx.fillStyle='#e2e8f0';cx.fill();cx.strokeStyle='#64748b';cx.lineWidth=1.4;cx.stroke();
+  rr(331,118,54,15,4);cx.fillStyle='#d97706';cx.fill();cx.fillStyle='#fff';cx.font='900 7px sans-serif';cx.fillText('TOOLS & QA',358,128);
+  for(let i=0;i<3;i++){rr(333,140+i*21,50,17,3);cx.fillStyle=i===0?'#fef3c7':'#f8fafc';cx.fill();cx.strokeStyle='#94a3b8';cx.lineWidth=1;cx.stroke();cx.fillStyle='#64748b';cx.fillRect(350,147+i*21,16,2.5);}
+  rr(338,206,40,14,3);cx.fillStyle='#dcfce7';cx.fill();cx.strokeStyle='#059669';cx.stroke();cx.fillStyle='#059669';cx.font='900 7px sans-serif';cx.fillText('QA IPC',358,216);
+
+  // Andon Light
+  cx.fillStyle='#64748b';cx.fillRect(79.5,100,3,46);rr(75.5,66,11,34,4);cx.fillStyle='#1e293b';cx.fill();
+  cx.fillStyle=!S.run?'#f43f5e':'#4c1d28';cx.fillRect(77,69,8,8);cx.fillStyle=S.rabs>.2?'#f59e0b':'#4a3515';cx.fillRect(77,79,8,8);cx.fillStyle=S.run?'#10b981':'#123d30';cx.fillRect(77,89,8,8);
+  const gy=!S.run?73:93,rd=cx.createRadialGradient(81,gy,1,81,gy,18);rd.addColorStop(0,!S.run?'rgba(244,63,94,.48)':'rgba(16,185,129,.45)');rd.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=rd;cx.beginPath();cx.arc(81,gy,18,0,6.28);cx.fill();
+
+  if(S.ops[1].on) drawOp(S.ops[1],.92);
+
+  // Monoblock
+  const mx=88,my=112,mw=226,dy=186,bh=48;
+  cx.fillStyle='rgba(11,21,40,.16)';cx.beginPath();cx.ellipse(mx+mw/2,dy+bh+4,mw*.51,9,0,0,6.28);cx.fill();
+  const cg=cx.createLinearGradient(mx,dy,mx,dy+bh);cg.addColorStop(0,'#e2e8f0');cg.addColorStop(.5,'#cbd5e1');cg.addColorStop(1,'#94a3b8');
+  rr(mx,dy,mw,bh,8);cx.fillStyle=cg;cx.fill();cx.strokeStyle='#64748b';cx.lineWidth=1.4;cx.stroke();
+  for(let i=0;i<3;i++){const dx=mx+10+i*71;rr(dx,dy+8,63,32,4);cx.fillStyle='#e8eef5';cx.fill();cx.strokeStyle='#94a3b8';cx.lineWidth=1;cx.stroke();cx.fillStyle='#475569';cx.fillRect(dx+25,dy+13,13,2.5);}
+  rr(mx+3,my+8,mw-6,dy-my-6,6);cx.fillStyle='#f8fafc';cx.fill();cx.strokeStyle='#94a3b8';cx.lineWidth=1.2;cx.stroke();
+  rr(mx,my,mw,16,6);cx.fillStyle='#1e293b';cx.fill();
+  cx.fillStyle='#cbd5e1';cx.font='800 7.5px sans-serif';cx.fillText('STARWHEEL',124,my+10.5);cx.fillText('6-HEAD FILLER',200,my+10.5);cx.fillText('ALU CAPPER',274,my+10.5);
+  cx.fillStyle='#334155';cx.fillRect(mx+4,dy-12,mw-8,12);
+  cx.save();cx.beginPath();cx.rect(mx+6,dy-11,mw-12,10);cx.clip();cx.fillStyle='#64748b';for(let bx=mx+S.bx;bx<mx+mw;bx+=14)cx.fillRect(bx,dy-9,7,6);cx.restore();
+  if(S.kz.has('servo_belt')){rr(mx+mw-12,dy-15,22,18,4);cx.fillStyle=S.run?'#ef4444':'#475569';cx.fill();cx.strokeStyle='#fff';cx.stroke();cx.fillStyle='#fff';cx.font='900 6px sans-serif';cx.fillText(S.run?'FAST':'IDLE',mx+mw-1,dy-4);}
+
+  // Starwheel + Clamps/Bolts
+  const swX=124,swY=dy-15;
+  cx.fillStyle=S.bat==='A'?'#93c5fd':'#fdba74';cx.strokeStyle=S.bat==='A'?'#1d4ed8':'#c2410c';cx.lineWidth=1.6;
+  cx.beginPath();cx.ellipse(swX,swY,22,8,0,0,6.28);cx.fill();cx.stroke();
+  for(let i=0;i<6;i++){const a=S.sa+(i/6)*6.28;cx.fillStyle='#1e293b';cx.beginPath();cx.arc(swX+Math.cos(a)*15,swY+Math.sin(a)*4.5,2,0,6.28);cx.fill();}
+  if(S.kz.has('quick_clamps')) [[swX-18,swY-9],[swX+18,swY-9]].forEach(([x,y])=>{cx.save();cx.translate(x,y);cx.rotate(-S.clp*1.3);rr(-3,-10,6,12,3);cx.fillStyle='#10b981';cx.fill();cx.strokeStyle='#065f46';cx.lineWidth=1;cx.stroke();cx.restore();});
+  else [[swX-18,swY-6],[swX+18,swY-6]].forEach(([x,y])=>{cx.fillStyle='#64748b';cx.beginPath();cx.arc(x,y,3.2,0,6.28);cx.fill();});
+
+  // Upright Glass Vials
+  for(const v of S.vials){
+    cx.save();cx.translate(v.x,dy-12);if(v.tip){cx.translate(0,-4);cx.rotate(1.18);}
+    rr(-4.5,-20,9,19,2.2);cx.fillStyle='rgba(255,255,255,.92)';cx.fill();cx.strokeStyle='#475569';cx.lineWidth=1;cx.stroke();
+    if(v.fl>.05){const lh=11*v.fl;cx.fillStyle='#38bdf8';cx.fillRect(-3.4,-2-lh,6.8,lh);}
+    cx.fillStyle=v.cp?v.c:'#cbd5e1';rr(-3.6,-24,7.2,4.2,1.4);cx.fill();cx.restore();
+  }
+
+  // 6-Head Filler + Capper + Kaizen Visuals
+  const pl=S.run?Math.max(0,Math.sin(S.fp))*12:0, hs=S.kz.has('spare_nozzle');
+  cx.fillStyle='#94a3b8';cx.fillRect(197,my+16,6,22+pl);
+  rr(166,my+32+pl,68,12,4);cx.fillStyle=hs?'#0284c7':'#475569';cx.fill();cx.strokeStyle=hs?'#7dd3fc':'#cbd5e1';cx.lineWidth=1.2;cx.stroke();
+  for(let i=0;i<6;i++){cx.fillStyle='#0ea5e9';cx.fillRect(172+i*10.5,my+44+pl,2.2,11);}
+  if(hs){rr(162,my+19,28,8,3);cx.fillStyle='#0ea5e9';cx.fill();cx.fillStyle='#fff';cx.font='900 5.5px sans-serif';cx.fillText('SPARE',176,my+25);}
+  if(S.kz.has('centerline')){rr(210,my+19,30,11,3);cx.fillStyle='#0f172a';cx.fill();cx.strokeStyle='#f97316';cx.stroke();cx.fillStyle='#fb923c';cx.font='900 7px monospace';cx.fillText('20.0',225,my+27);}
+  const cd=S.run?Math.max(0,Math.sin(S.cp+1.2))*10:0;
+  cx.fillStyle='#64748b';cx.fillRect(271,my+16,6,26+cd);rr(260,my+38+cd,28,10,3);cx.fillStyle='#334155';cx.fill();cx.fillStyle=S.bat==='A'?'#60a5fa':'#fb923c';cx.fillRect(267,my+48+cd,14,4);
+  if(S.kz.has('vision_cam')){rr(294,my+28,14,12,3);cx.fillStyle='#1e293b';cx.fill();cx.fillStyle='#38bdf8';cx.beginPath();cx.arc(301,my+34,3,0,6.28);cx.fill();}
+
+  // Action FX
+  if(S.act==='bolts'){cx.save();cx.translate(124,dy-22);cx.rotate(Math.sin(cT*16)*.6);cx.fillStyle='#7c3aed';rr(-14,-3,28,6,3);cx.fill();cx.beginPath();cx.arc(-13,0,5.5,0,6.28);cx.fill();cx.restore();}
+  if(S.act==='centerline'){cx.save();cx.strokeStyle='#f97316';cx.lineWidth=2;cx.setLineDash([4,3]);cx.beginPath();cx.moveTo(164,my+42);cx.lineTo(294,my+42);cx.stroke();cx.restore();}
+  if(S.act==='wipe'){const wx=110+((cT*110)%180),gr=cx.createRadialGradient(wx,dy-18,2,wx,dy-18,20);gr.addColorStop(0,'rgba(56,189,248,.55)');gr.addColorStop(1,'rgba(56,189,248,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(wx,dy-18,20,0,6.28);cx.fill();}
+
+  // Hinged Glass RABS Hood
+  const hh=Math.max(16,(dy-my-18)-S.rabs*36);
+  rr(mx+6,my+16,mw-12,hh,5);cx.fillStyle='rgba(186,230,253,.24)';cx.fill();cx.strokeStyle=S.rabs>.15?'#f59e0b':'rgba(14,165,233,.65)';cx.lineWidth=1.6;cx.stroke();
+  if(S.rabs<.45){cx.strokeStyle='rgba(255,255,255,.85)';[134,200,266].forEach(gx=>{cx.beginPath();cx.ellipse(gx,my+54,11,7,0,0,6.28);cx.stroke();});}
+
+  // Line-side Shadow Cart & IPC Bench
+  if(S.kz.has('shadow_cart')){cx.fillStyle='#1e293b';cx.beginPath();cx.arc(124,264,4,0,6.28);cx.arc(168,264,4,0,6.28);cx.fill();rr(112,232,68,30,6);cx.fillStyle='#065f46';cx.fill();cx.strokeStyle='#10b981';cx.stroke();cx.fillStyle='#34d399';cx.beginPath();cx.arc(129,244,6,0,6.28);cx.fill();rr(141,240,28,5,2);cx.fill();cx.fillStyle='#ecfdf5';cx.font='900 6.5px sans-serif';cx.fillText('SHADOW CART',146,257);}
+  if(S.kz.has('ipc_bench')){rr(278,238,42,26,5);cx.fillStyle='#f8fafc';cx.fill();cx.strokeStyle='#10b981';cx.stroke();rr(284,242,30,9,2);cx.fillStyle='#0f172a';cx.fill();cx.fillStyle='#34d399';cx.font='900 6px monospace';cx.fillText('IPC OK',299,249);}
+  if(S.ops[0].on) drawOp(S.ops[0],1);
+
+  for(const p of S.steam){cx.save();cx.globalAlpha=Math.max(0,p.l*.65);cx.fillStyle='#fff';cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.28);cx.fill();cx.restore();}
+  for(const sp of S.sparks){cx.save();cx.globalAlpha=Math.max(0,sp.l);cx.fillStyle=sp.c;cx.beginPath();cx.arc(sp.x,sp.y,sp.r,0,6.28);cx.fill();cx.restore();}
+  if(S.ft){const f=S.ft;cx.save();cx.globalAlpha=Math.min(1,f.l*1.8);cx.font='900 10.5px sans-serif';const bw=cx.measureText(f.t).width+18,bx=Math.max(8,Math.min(CW-bw-8,f.x-bw/2)),by=Math.max(26,Math.min(CH-28,f.y));rr(bx,by,bw,22,11);cx.fillStyle=f.c;cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(f.t,bx+bw/2,by+11.5);cx.restore();}
+  if(S.ban){cx.save();cx.font='800 10px sans-serif';const bw=Math.min(CW-28,cx.measureText(S.ban).width+24);rr((CW-bw)/2,24,bw,22,11);cx.fillStyle=S.bCol;cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(S.ban,CW/2,35.5,bw-14);cx.restore();}
+}
+
+function drawOp(op,sc=1){
+  cx.save();cx.translate(op.x,op.y);cx.scale(op.f*sc,sc);
+  const st=op.wlk?Math.sin(op.g):0, b=op.wlk?Math.abs(Math.cos(op.g))*2.5:0, ws=op.wrk?Math.sin(op.g*1.4)*5:0;
+  cx.fillStyle='rgba(11,21,40,.2)';cx.beginPath();cx.ellipse(0,3,13,4.2,0,0,6.28);cx.fill();
+  cx.translate(0,-b);
+  cx.save();cx.translate(-2,-26);cx.rotate(-st*.42);cx.strokeStyle='#cbd5e1';cx.lineWidth=6.5;cx.lineCap='round';cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,21);cx.stroke();rr(-3.5,19,10,5.5,2.5);cx.fillStyle='#1e293b';cx.fill();cx.restore();
+  cx.save();cx.translate(0,-48);cx.rotate(op.wrk?-1.45-ws*.04:(op.car?-.65:st*.45));cx.strokeStyle='#cbd5e1';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,17);cx.stroke();cx.fillStyle='#38bdf8';cx.beginPath();cx.arc(0,19,3.2,0,6.28);cx.fill();cx.restore();
+  cx.save();cx.translate(2,-26);cx.rotate(st*.42);cx.strokeStyle='#fff';cx.lineWidth=6.8;cx.lineCap='round';cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,21);cx.stroke();rr(-3.5,19,10.5,5.5,2.5);cx.fillStyle='#0f172a';cx.fill();cx.restore();
+  rr(-9,-54,18,30,8);cx.fillStyle='#fff';cx.fill();cx.strokeStyle='#94a3b8';cx.lineWidth=1.2;cx.stroke();
+  rr(-8.5,-53,17,8,5);cx.fillStyle=op.tr;cx.fill();rr(1,-41,5.5,6.5,1.5);cx.fill();
+  cx.beginPath();cx.arc(0,-64,10.5,0,6.28);cx.fillStyle='#fff';cx.fill();cx.strokeStyle='#94a3b8';cx.stroke();
+  cx.beginPath();cx.arc(0,-64,10.5,2.04,5.8);cx.strokeStyle=op.tr;cx.lineWidth=2.4;cx.stroke();
+  rr(2.5,-68.5,8.5,6.5,3);cx.fillStyle='#0ea5e9';cx.fill();cx.fillStyle='rgba(255,255,255,.65)';cx.fillRect(4.5,-67,4,1.8);
+  cx.save();cx.translate(1,-48);cx.rotate(op.wrk?-1.6+ws*.05:(op.car?-.82:-st*.45));cx.strokeStyle='#fff';cx.lineWidth=5.5;cx.lineCap='round';cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,17);cx.stroke();cx.fillStyle='#38bdf8';cx.beginPath();cx.arc(0,19,3.4,0,6.28);cx.fill();
+  if(op.car==='starwheel'){cx.fillStyle='#f97316';cx.beginPath();cx.arc(2,23,6.5,0,6.28);cx.fill();}
+  else if(op.car==='nozzle'){rr(-2,19,13,6,2);cx.fillStyle='#0284c7';cx.fill();}
+  else if(op.car==='bmr'){rr(-2,18,9,11,1.5);cx.fillStyle='#2563eb';cx.fill();cx.fillStyle='#fff';cx.fillRect(0,20,5,6);}
+  else if(op.car==='tools'){rr(-3,19,12,8,2);cx.fillStyle='#d97706';cx.fill();}
+  else if(op.car==='vial'){rr(0,18,5,9,1.5);cx.fillStyle='#fff';cx.fill();cx.fillStyle='#f97316';cx.fillRect(.5,16,4,2.5);}
+  cx.restore();
+  cx.scale(op.f,1);
+  if(op.wrk){cx.beginPath();cx.arc(0,-83,8,0,6.28);cx.fillStyle='#fff';cx.fill();cx.strokeStyle='#e2e8f0';cx.lineWidth=2.8;cx.stroke();cx.beginPath();cx.arc(0,-83,8,-1.57,-1.57+op.wp*6.28);cx.strokeStyle=S.run?'#10b981':op.tr;cx.stroke();}
+  else if(S.ops[1].on){rr(-13,-86,26,12,6);cx.fillStyle=op.tr;cx.fill();cx.fillStyle='#fff';cx.font='900 7px sans-serif';cx.textAlign='center';cx.fillText('OP '+op.id,0,-77.5);}
+  cx.restore();
+}
+
+/* ===== STAGE HELPERS ===== */
+const fmt=s=>(s==null||isNaN(s))?'--:--':String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+function setHUD(p,r){document.getElementById('stage-pill').textContent=p;S.run=r;document.getElementById('stage-status').className='pill '+(r?'st-run':'st-stp');document.getElementById('stage-status-txt').textContent=r?'RUN':'STOP';}
+function syncClk(){const e=document.getElementById('stage-timer');e.textContent=fmt(S.sec);e.style.color=S.run?'var(--greenD)':'var(--red)';}
+function cycleSpeed(){SFX.tap();G.speed=G.speed===1?2:1;document.getElementById('btn-speed').textContent=G.speed+'x';}
+function resetStage(two,k){S.kz=new Set(k);S.sec=0;S.dist=0;S.rabsT=0;S.rabs=0;S.clpT=0;S.clp=0;S.steam=[];S.sparks=[];S.ft=null;S.act=null;S.ban='';initVials('A');
+  S.ops[0]={id:1,x:185,y:276,tx:185,f:1,tr:'#2563eb',g:0,wlk:false,wrk:false,wp:0,car:null,on:true};
+  S.ops[1]={id:2,x:265,y:260,tx:265,f:-1,tr:'#0d9488',g:0,wlk:false,wrk:false,wp:0,car:null,on:two};
+  S.arr=[null,null];document.getElementById('dock-walk-pill').textContent='Walk: 0m';document.getElementById('dock-tag-pill').style.display='none';syncClk();}
+const walkTo=(i,x,c,t)=>new Promise(res=>{if(t!==runTok)return res();const o=S.ops[i];o.car=c;o.wrk=false;o.tx=x;if(Math.abs(o.x-x)<=2)return res();S.arr[i]=res;});
+const doWork=(i,rs,gm,dt,lbl,fx,tag,t)=>new Promise(res=>{
+  if(t!==runTok)return res(); const o=S.ops[i]; o.wrk=true; o.wp=0; S.act=fx;
+  if(lbl)document.getElementById('dock-title').textContent=lbl;
+  const tp=document.getElementById('dock-tag-pill');
+  if(tag){tp.style.display='inline-flex';tp.className='pill '+(dt?'p-r':'p-g');tp.textContent=tag;}else tp.style.display='none';
+  const st=performance.now(),ts=gm*60; let ad=0;
+  (function step(){
+    if(t!==runTok){o.wrk=false;S.act=null;return res();}
+    const f=Math.min(1,(((performance.now()-st)/1000)*G.speed)/rs); o.wp=f;
+    if(dt){S.sec+=(ts*f-ad);syncClk();} ad=ts*f;
+    if(f<1)requestAnimationFrame(step); else{o.wrk=false;o.car=null;S.act=null;res();}
+  })();
+});
+
+/* ===== ROUND 1: STANDARDIZED 65:00 BASELINE ===== */
+async function startR1(){
+  const tok=++runTok; showScreen('scr-stage'); setupCv(); resetStage(false,new Set()); setHUD('R1 • Baseline',false); SFX.door();
+  const dn=new Set(), rL=aid=>{document.getElementById('stage-queue').innerHTML=ACTS.map(a=>`<div class="lrow ${a.id===aid?'act':dn.has(a.id)?'dn':''}"><span>${a.name}</span><span class="pill ${dn.has(a.id)?'p-s':'p-r'} tnum">${(a.core+a.waste).toFixed(1)}m</span></div>`).join('');};
+  for(const a of ACTS){
+    if(tok!==runTok)return; rL(a.id); const ev=evalAct(a,new Set());
+    S.ban=`${a.name.toUpperCase()} (${ev.tot}m)`; S.bCol='#0b1528';
+    await walkTo(0,a.sx,null,tok);
+    if(a.id==='wash'){S.ban='WAITING FOR AUTOCLAVE STERILIZATION...';S.bCol='#e11d48';await doWork(0,.9,8,true,'Autoclave Sterilization Wait','autoclave','Search/Wait',tok);}
+    await walkTo(0,a.tx,a.car,tok);
+    if(['clear','wash','star','align'].includes(a.id)) S.rabsT=1;
+    const fx=a.id==='clear'?'wipe':a.id==='star'?'bolts':null;
+    if(a.id==='align'){S.vials[3].tip=true;spk(200,174,'#e11d48',14);SFX.err();flt(200,140,'Vial Tipped — Re-Adjusting','#e11d48');}
+    await doWork(0,.85,a.id==='wash'?ev.tot-8:ev.tot,true,a.name,fx,WCOL[a.w].l+' Waste',tok);
+    if(a.id==='align') S.rabsT=0; dn.add(a.id);
+  }
+  if(tok!==runTok)return; rL(null); S.sec=3900; syncClk(); initVials('B'); setHUD('R1 • Complete',true); SFX.ok();
+  S.ban='BATCH B RUNNING — STANDARD BASELINE: 65:00'; S.bCol='#10b981';
+  G.times[1]=3900; G.dists[1]=Math.round(S.dist); G.doneR=1;
+  await Sync.upsert(G.room,G.pid,{status:'R1 Done',round:1,r1Sec:3900});
+  setTimeout(()=>{if(tok===runTok)showDebrief(1);},900);
+}
+
+/* ===== ROUND 2: GAMIFIED EXTERNAL VS INTERNAL SORTING (200 PTS) ===== */
+let sg={deck:[],i:0,sc:0,str:0,miss:false,em:0};
+function startR2Sort(){sg={deck:[...ACTS].sort(()=>Math.random()-.5),i:0,sc:0,str:0,miss:false,em:0};renderSort();showScreen('scr-sort');}
+function renderSort(){
+  const a=sg.deck[sg.i];
+  document.getElementById('sort-prog-pill').textContent=`Task ${sg.i+1} / ${sg.deck.length}`;
+  document.getElementById('sort-pts').textContent=`${sg.sc} / 200 pts`;
+  document.getElementById('sort-streak').textContent=`Streak: ${sg.str}`;
+  document.getElementById('sort-saved-txt').textContent=`External Shifted: ${sg.em.toFixed(0)}m`;
+  document.getElementById('sort-card-slot').innerHTML=`<div class="spcard" id="ascard"><span class="pill p-b" style="margin-bottom:10px">Baseline Duration: ${(a.core+a.waste).toFixed(1)} min</span><h2 style="margin:0 0 8px;font-size:19.5px;font-weight:900">${a.name}</h2><p style="margin:0;font-size:13.5px;color:var(--ink2);line-height:1.45;max-width:295px">${a.desc}</p></div>`;
+  const fb=document.getElementById('sort-fb'); fb.style.background='#fff'; fb.style.borderColor='var(--bd)'; fb.style.color='var(--ink2)';
+  fb.innerHTML='<span>Can this be done while Batch A is <b>RUNNING</b> (External) or only when <b>STOPPED</b> (Internal)?</span>';
+  document.getElementById('btn-sort-ext').disabled=false; document.getElementById('btn-sort-int').disabled=false;
+}
+function submitSortChoice(chExt){
+  const a=sg.deck[sg.i],c=document.getElementById('ascard'),fb=document.getElementById('sort-fb');
+  if(chExt===a.ext){
+    SFX.ok(); const pts=sg.miss?10:25; sg.sc+=pts; sg.str=sg.miss?0:sg.str+1; if(a.ext)sg.em+=(a.core+a.waste);
+    c.classList.add('ok'); fb.style.background='var(--greenS)'; fb.style.borderColor='#a7f3d0'; fb.style.color='#065f46';
+    fb.innerHTML=`${I.chk()}<span><b>+${pts} pts</b> — ${a.ok}</span>`;
+    document.getElementById('sort-pts').textContent=`${sg.sc} / 200 pts`; document.getElementById('sort-streak').textContent=`Streak: ${sg.str}`;
+    document.getElementById('sort-saved-txt').textContent=`External Shifted: ${sg.em.toFixed(0)}m`;
+    document.getElementById('btn-sort-ext').disabled=true; document.getElementById('btn-sort-int').disabled=true;
+    setTimeout(()=>{sg.i++;sg.miss=false;if(sg.i<sg.deck.length)renderSort();else runR2Live();},850);
+  }else{
+    SFX.err(); sg.miss=true; sg.str=0; c.classList.remove('shk'); void c.offsetWidth; c.classList.add('shk');
+    fb.style.background='var(--redS)'; fb.style.borderColor='#fecdd3'; fb.style.color='#9f1239';
+    fb.innerHTML=`${I.shd()}<span>${a.err}</span>`; document.getElementById('sort-streak').textContent='Streak: 0';
+  }
+}
+async function runR2Live(){
+  const tok=++runTok; G.sc.sort=sg.sc; showScreen('scr-stage'); setupCv(); resetStage(false,new Set()); setHUD('R2 • External Prep',true);
+  const ex=ACTS.filter(a=>a.ext), inA=ACTS.filter(a=>!a.ext), dn=new Set();
+  const rQ=aid=>{document.getElementById('stage-queue').innerHTML=[...ex,...inA].map(t=>`<div class="lrow ${t.id===aid?'act':dn.has(t.id)?'dn':''}"><span>${t.name}</span><span class="pill ${dn.has(t.id)?'p-s':t.ext?'p-g':'p-r'}">${dn.has(t.id)?'Done':t.ext?'External':'Internal'}</span></div>`).join('');};
+  S.ban='BATCH A RUNNING — EXTERNAL PREP (0m STOP)'; S.bCol='#059669';
+  for(const a of ex){if(tok!==runTok)return;rQ(a.id);await walkTo(0,a.sx,null,tok);await walkTo(0,a.tx,a.car,tok);await doWork(0,.6,a.core+a.waste,false,`External: ${a.name}`,null,'0m Stop',tok);dn.add(a.id);}
+  if(tok!==runTok)return; setHUD('R2 • Internal Only',false); S.ban='LINE STOPPED — INTERNAL TASKS ONLY'; S.bCol='#e11d48'; SFX.door();
+  for(const a of inA){
+    if(tok!==runTok)return; rQ(a.id); const ev=evalAct(a,new Set());
+    if(a.id==='wash'){await walkTo(0,a.sx,null,tok);await doWork(0,.8,8,true,'Autoclave Sterilization Wait','autoclave','Search/Wait',tok);}else if(a.sx!==a.tx)await walkTo(0,a.sx,null,tok);
+    await walkTo(0,a.tx,a.car,tok); if(['clear','wash','star','align'].includes(a.id))S.rabsT=1;
+    await doWork(0,.8,a.id==='wash'?ev.tot-8:ev.tot,true,a.name,a.id==='clear'?'wipe':a.id==='star'?'bolts':null,WCOL[a.w].l,tok);
+    if(a.id==='align')S.rabsT=0; dn.add(a.id);
+  }
+  if(tok!==runTok)return; S.sec=2580; syncClk(); initVials('B'); setHUD('R2 • Complete',true); SFX.ok();
+  S.ban='SEPARATION COMPLETE: 43:00 (-22 MIN SAVED)'; S.bCol='#10b981';
+  G.times[2]=2580; G.dists[2]=Math.round(S.dist); G.doneR=2;
+  await Sync.upsert(G.room,G.pid,{status:'R2 Done',round:2,r2Sec:2580,sortPts:G.sc.sort});
+  setTimeout(()=>{if(tok===runTok)showDebrief(2);},900);
+}
+
+/* ===== ROUND 3 & BONUS: KAIZEN BUDGET (150 PTS) ===== */
+function openKaizenBoard(bonus){
+  G.bonus=bonus; if(!bonus)G.r3K=new Set();
+  document.getElementById('kz-screen-pill').textContent=bonus?'Bonus • +4 Credits':'Round 3 • Kaizen Budget';
+  document.getElementById('kz-go-btn').textContent=bonus?'Apply Bonus Upgrades & Return':'Deploy Upgrades & Run Line';
+  renderKz(); showScreen('scr-kaizen');
+}
+function kzStats(){const mx=G.bonus?14:10,s=G.bonus?G.allK:G.r3K;let sp=0;s.forEach(id=>{const k=KAIZENS.find(x=>x.id===id);if(k)sp+=k.cost;});return{mx,sp,lf:mx-sp,s};}
+function renderKz(){
+  const {mx,sp,lf,s}=kzStats();
+  document.getElementById('kz-spend-pill').textContent=`${lf} Cr Left`;
+  document.getElementById('kz-budget-txt').textContent=`${lf} / ${mx} Credits Available`;
+  document.getElementById('kz-pips').innerHTML=Array.from({length:mx},(_,i)=>`<span class="cpip ${i<sp?'u':'on'}"></span>`).join('');
+  document.getElementById('kz-list').innerHTML=G.kOrd.map(k=>{
+    const pk=s.has(k.id),lk=G.bonus&&G.r3K.has(k.id);
+    return `<div class="kzc ${lk?'lk':pk?'pk':''}" onclick="togKz('${k.id}')"><div class="kztop"><div style="display:flex;gap:10px;align-items:flex-start"><div class="kzico" style="background:${k.bg}">${k.ico()}</div><div><div style="font-size:13.5px;font-weight:900">${k.name}</div><div style="font-size:10.5px;font-weight:800;color:var(--blue)">${k.st}</div><div style="font-size:11.5px;color:var(--ink2);margin-top:3px;line-height:1.35">${k.desc}</div></div></div><span class="pill ${lk?'p-g':pk?'p-b':'p-a'} tnum">${lk?'Installed':pk?`Picked (${k.cost})`:`${k.cost} Cr`}</span></div></div>`;
+  }).join('');
+}
+function togKz(id){
+  const {lf,s}=kzStats(); if(G.bonus&&G.r3K.has(id)){toast('Installed in Round 3.');return;}
+  const k=KAIZENS.find(x=>x.id===id);
+  if(s.has(id)){SFX.tap();s.delete(id);}else{if(k.cost>lf){SFX.err();toast(`Requires ${k.cost} Credits — ${lf} left.`,'warn');return;}SFX.ok();s.add(id);}
+  renderKz();
+}
+function confirmKaizenPortfolio(){if(G.bonus){SFX.ok();renderCrew();showScreen('scr-crew');}else{G.allK=new Set(G.r3K);runR3Live();}}
+
+async function runR3Live(){
+  const tok=++runTok; let r3m=0; ACTS.filter(a=>!a.ext).forEach(a=>r3m+=evalAct(a,G.r3K).tot);
+  G.sc.kaizen=Math.min(150,Math.round((Math.max(0,43-r3m)/25.2)*150));
+  showScreen('scr-stage'); setupCv(); resetStage(false,G.r3K); setHUD('R3 • External Prep',true);
+  const ex=ACTS.filter(a=>a.ext),inA=ACTS.filter(a=>!a.ext),dn=new Set();
+  const rQ=aid=>{document.getElementById('stage-queue').innerHTML=[...ex,...inA].map(t=>`<div class="lrow ${t.id===aid?'act':dn.has(t.id)?'dn':''}"><span>${t.name}</span><span class="pill ${dn.has(t.id)?'p-s':t.ext?'p-g':'p-v'}">${dn.has(t.id)?'Done':t.ext?'External':'Internal'}</span></div>`).join('');};
+  S.ban=G.r3K.has('shadow_cart')?'SHADOW CART LINE-SIDE — RAPID PREP':'BATCH A RUNNING — EXTERNAL PREP'; S.bCol='#059669';
+  for(const a of ex){if(tok!==runTok)return;rQ(a.id);await walkTo(0,G.r3K.has('shadow_cart')?148:a.sx,null,tok);await walkTo(0,a.tx,a.car,tok);await doWork(0,.45,a.core+a.waste,false,`External: ${a.name}`,null,'0m Stop',tok);dn.add(a.id);}
+  if(tok!==runTok)return; setHUD('R3 • Kaizen Run',false); SFX.door();
+  if(G.r3K.has('servo_belt')) flt(310,150,'Conveyor Servo Idle During Stop','#f59e0b');
+  for(const a of inA){
+    if(tok!==runTok)return; rQ(a.id); const ev=evalAct(a,G.r3K);
+    if(a.id==='wash'){
+      if(G.r3K.has('spare_nozzle')){S.ban='SPARE STERILE NOZZLE SET — ZERO AUTOCLAVE WAIT';S.bCol='#0284c7';await walkTo(0,198,'nozzle',tok);S.rabsT=1;SFX.snap();spk(198,152,'#38bdf8',14);flt(198,126,'Spare Manifold Swapped (-12m)','#0284c7');await doWork(0,.8,ev.tot,true,'Quick-Swap Pre-Sterilized Nozzles',null,'Kaizen Active',tok);}
+      else{S.ban='AUTOCLAVE STERILIZATION IN PROGRESS...';S.bCol='#e11d48';await walkTo(0,a.sx,null,tok);await doWork(0,.85,8,true,'Autoclave Wait','autoclave','Search/Wait',tok);await walkTo(0,a.tx,'nozzle',tok);S.rabsT=1;await doWork(0,.75,ev.tot-8,true,'Refitting Nozzles',null,'Core',tok);}
+    }else if(a.id==='star'){
+      await walkTo(0,G.r3K.has('shadow_cart')?142:a.tx,'starwheel',tok);await walkTo(0,126,'starwheel',tok);S.rabsT=1;
+      if(G.r3K.has('quick_clamps')){S.ban='QUARTER-TURN CAM CLAMPS — TOOL-LESS SWAP';S.bCol='#059669';S.clpT=1;SFX.snap();spk(126,168,'#10b981',12);flt(126,134,'Cam Levers Locked (-7.4m)','#10b981');await doWork(0,.75,ev.tot,true,'Snap-Lock 20 mL Starwheel',null,'Kaizen Active',tok);S.clpT=0;SFX.snap();}
+      else{S.ban='UNBOLTING 12 THREADED FASTENERS...';S.bCol='#7c3aed';await doWork(0,.95,ev.tot,true,'Loosening Allen Bolts','bolts','Bolts Waste',tok);}
+    }else if(a.id==='align'){
+      await walkTo(0,240,null,tok);S.rabsT=1;
+      if(G.r3K.has('centerline')){S.ban='ORANGE 20 mL CENTERLINE STOP — FIRST-TIME RIGHT';S.bCol='#ea580c';SFX.snap();flt(235,132,'Preset 20.0 Locked (-5.8m)','#ea580c');await doWork(0,.75,ev.tot,true,'Centerline Stop Confirmed','centerline','Kaizen Active',tok);}
+      else{S.ban='MANUAL ALIGNMENT & TEST VIALS...';S.bCol='#e11d48';S.vials[3].tip=true;spk(200,174,'#e11d48',12);SFX.err();await doWork(0,.95,ev.tot,true,'Trial Alignment',null,'Adjust Waste',tok);}
+      S.rabsT=0;
+    }else if(a.id==='ipc'){
+      await walkTo(0,G.r3K.has('ipc_bench')?296:a.sx,'vial',tok);
+      if(G.r3K.has('ipc_bench')) flt(296,198,'Line-Side IPC Bench (-3.4m)','#059669');
+      if(G.r3K.has('vision_cam')) flt(296,138,'Vision Recipe Check (+1.0m)','#f59e0b');
+      await doWork(0,.75,ev.tot,true,a.name,null,ev.waste>0?'Walk/Check':'Kaizen Active',tok);
+    }else{
+      await walkTo(0,190,'spray',tok);S.rabsT=1;if(G.r3K.has('dual_wand'))flt(190,135,'Dual IPA Spray Kit (-3.6m)','#2563eb');
+      await doWork(0,.75,ev.tot,true,a.name,'wipe',ev.waste>1?'Walk Waste':'Kaizen Active',tok);
+    }
+    dn.add(a.id);
+  }
+  if(tok!==runTok)return; const sec=Math.round(r3m*60); S.sec=sec; syncClk(); initVials('B'); setHUD('R3 • Complete',true); SFX.ok();
+  S.ban=`KAIZEN RUN COMPLETE: ${fmt(sec)}`; S.bCol='#10b981'; G.times[3]=sec; G.dists[3]=Math.round(S.dist); G.doneR=3;
+  await Sync.upsert(G.room,G.pid,{status:'R3 Done',round:3,r3Sec:sec,kaizenPts:G.sc.kaizen});
+  setTimeout(()=>{if(tok===runTok)showDebrief(3);},900);
+}
+
+/* ===== ROUND 4: 9-TASK CRITICAL-PATH PARALLEL LINE BALANCING ===== */
+function getGran(){
+  const k=G.allK, dw=k.has('dual_wand'), sn=k.has('spare_nozzle'), qc=k.has('quick_clamps'), cl=k.has('centerline'), ib=k.has('ipc_bench'), sc=k.has('shadow_cart'), vc=k.has('vision_cam');
+  return [
+    {id:'clear_in',name:'Clear Infeed & Starwheel',short:'Clr In',min:dw?1.2:2.0,deps:[],x:132,c:'#2563eb',dt:'Start immediately'},
+    {id:'clear_out',name:'Clear Capper & Outfeed',short:'Clr Out',min:dw?1.2:2.0,deps:[],x:268,c:'#0d9488',dt:'Start immediately'},
+    {id:'san_sign',name:'IPA Sanitize & QA Clear',short:'Sanitize',min:dw?1.0:1.6,deps:['clear_in','clear_out'],x:196,c:'#0284c7',dt:'After both clears'},
+    {id:'nozzle',name:'Swap 6-Head Nozzles',short:'Nozzles',min:sn?2.0:11.5,deps:['san_sign'],x:198,c:'#0369a1',dt:'After Sanitize'},
+    {id:'star',name:'Swap Starwheel Assembly',short:'Starwhl',min:qc?1.6:(sc?5.2:6.0),deps:['san_sign'],x:126,c:'#4f46e5',dt:'After Sanitize'},
+    {id:'rails',name:'Set Conveyor Guide Rails',short:'Rails',min:qc?1.2:3.6,deps:['san_sign'],x:164,c:'#7c3aed',dt:'After Sanitize'},
+    {id:'fill_set',name:'Set Filler Stroke/Height',short:'Filler',min:cl?1.2:4.2,deps:['nozzle'],x:206,c:'#ea580c',dt:'After Nozzles'},
+    {id:'cap_set',name:'Set Capper Chute/Torque',short:'Capper',min:cl?1.4:3.8,deps:['rails'],x:272,c:'#0f766e',dt:'After Rails'},
+    {id:'ipc',name:'First-Vial IPC & Release',short:'IPC QA',min:+((ib?1.6:(sc?3.2:4.4))+(vc?1.0:0)).toFixed(1),deps:['fill_set','cap_set','star'],x:ib?296:352,c:'#059669',dt:'After Filler, Capper & Starwheel'}
+  ];
+}
+function openCrewBoard(){
+  if(!G.r4Plan.length) G.r4Plan=[{id:'clear_in',op:1},{id:'clear_out',op:1},{id:'san_sign',op:1},{id:'nozzle',op:1},{id:'star',op:1},{id:'rails',op:2},{id:'fill_set',op:1},{id:'cap_set',op:2},{id:'ipc',op:1}];
+  renderCrew(); showScreen('scr-crew');
+}
+function simSched(){
+  const defs=Object.fromEntries(getGran().map(t=>[t.id,t])), rem=G.r4Plan.map((p,i)=>({...defs[p.id],op:p.op,pr:i})), done={}, free={1:0,2:0}, sch=[];
+  let g=0;
+  while(rem.length&&g++<50){
+    let bi=-1,bs=Infinity;
+    for(let i=0;i<rem.length;i++){const t=rem[i];if(t.deps.every(d=>done[d]!==undefined)){const dr=t.deps.length?Math.max(...t.deps.map(d=>done[d])):0,st=Math.max(free[t.op],dr);if(st<bs-.001||(Math.abs(st-bs)<=.001&&bi===-1)){bs=st;bi=i;}}}
+    if(bi===-1)break; const t=rem.splice(bi,1)[0],end=+(bs+t.min).toFixed(2); sch.push({...t,start:bs,end}); free[t.op]=end; done[t.id]=end;
+  }
+  const ms=Math.max(free[1],free[2],.1), b1=sch.filter(s=>s.op===1).reduce((a,b)=>a+b.min,0), b2=sch.filter(s=>s.op===2).reduce((a,b)=>a+b.min,0);
+  const wr=Math.min(b1,b2)/Math.max(.1,Math.max(b1,b2)), ur=Math.min(1,(b1+b2)/(2*ms*.82));
+  return {sch,ms,b1,b2,bal:Math.min(100,Math.round((wr*.5+ur*.5)*100))};
+}
+function renderCrew(){
+  const sim=simSched();
+  const ep=document.getElementById('crew-est'); ep.textContent=`Finish: ${fmt(sim.ms*60)}`; ep.className='pill tnum '+(sim.ms<10?'p-g':'p-a');
+  const ef=document.getElementById('crew-eff'); ef.textContent=`Balance ${sim.bal}%`; ef.className='pill tnum '+(sim.bal>=86?'p-g':'p-a');
+  let sp=0; G.allK.forEach(id=>{const k=KAIZENS.find(x=>x.id===id);if(k)sp+=k.cost;});
+  document.getElementById('crew-bonus-sub').textContent=(14-sp)>0?`${14-sp} bonus credits available`:'All 14 credits deployed';
+
+  const w=344,h=102,lp=40,span=Math.max(10,sim.ms+1.2),sc=(w-lp-14)/span,ex=lp+sim.ms*sc;
+  const lane=(op,y,col)=>{
+    let o=`<text x="4" y="${y+15}" font-size="9.5" font-weight="900" fill="${col}">OP ${op}</text>`,cur=0;
+    sim.sch.filter(s=>s.op===op).sort((a,b)=>a.start-b.start).forEach(s=>{
+      if(s.start>cur+.08){const gx=lp+cur*sc,gw=(s.start-cur)*sc;o+=`<rect x="${gx}" y="${y}" width="${gw}" height="22" rx="5" fill="url(#wh)" stroke="#f59e0b" stroke-dasharray="3 2"/>`;if(gw>26)o+=`<text x="${gx+gw/2}" y="${y+14}" text-anchor="middle" font-size="7" font-weight="900" fill="#b45309">WAIT</text>`;}
+      const bx=lp+s.start*sc,bw=Math.max(12,s.min*sc-1.5); o+=`<rect x="${bx}" y="${y}" width="${bw}" height="22" rx="5" fill="${s.c}"/>`;
+      if(bw>24)o+=`<text x="${bx+bw/2}" y="${y+14}" text-anchor="middle" font-size="7.2" font-weight="800" fill="#fff">${s.short}</text>`; cur=s.end;
+    });
+    if(cur<sim.ms-.1){const gx=lp+cur*sc,gw=(sim.ms-cur)*sc;o+=`<rect x="${gx}" y="${y}" width="${gw}" height="22" rx="5" fill="url(#wh)" stroke="#f59e0b" stroke-dasharray="3 2"/>`;if(gw>28)o+=`<text x="${gx+gw/2}" y="${y+14}" text-anchor="middle" font-size="7" font-weight="900" fill="#b45309">IDLE</text>`;}
+    return o;
+  };
+  document.getElementById('crew-gantt').innerHTML=`<svg width="100%" viewBox="0 0 ${w} ${h}" style="display:block"><defs><pattern id="wh" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fffbeb"/><line x1="0" y1="0" x2="0" y2="6" stroke="#fcd34d" stroke-width="2.5"/></pattern></defs>${lane(1,14,'#2563eb')}${lane(2,46,'#0d9488')}<line x1="${ex}" y1="6" x2="${ex}" y2="76" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 2"/><rect x="${Math.min(w-86,Math.max(lp,ex-43))}" y="80" width="86" height="17" rx="5" fill="${sim.ms<10?'#ecfdf5':'#fff1f2'}"/><text x="${Math.min(w-43,Math.max(lp+43,ex))}" y="91.5" text-anchor="middle" font-size="8" font-weight="900" fill="${sim.ms<10?'#047857':'#e11d48'}">TOTAL: ${fmt(sim.ms*60)}</text></svg>`;
+  document.getElementById('crew-stats-row').innerHTML=`<span style="color:var(--blue)">Op 1: ${sim.b1.toFixed(1)}m</span><span style="color:var(--teal)">Op 2: ${sim.b2.toFixed(1)}m</span><span style="color:${sim.ms<10?'var(--greenD)':'var(--red)'}">${sim.ms<10?'Sub-10 Goal Met':'Target < 10:00'}</span>`;
+  const defs=Object.fromEntries(getGran().map(t=>[t.id,t]));
+  document.getElementById('crew-list').innerHTML=G.r4Plan.map((p,i)=>{const t=defs[p.id];return`<div class="brow"><div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1"><span style="width:7px;height:28px;border-radius:4px;background:${t.c};flex-shrink:0"></span><div style="min-width:0"><div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.name}</div><div style="font-size:10.5px;color:var(--ink2)">${t.min.toFixed(1)}m • ${t.dt}</div></div></div><div style="display:flex;gap:5px;flex-shrink:0"><button class="obtn" onclick="mvT(${i},-1)">&#9650;</button><button class="obtn" onclick="mvT(${i},1)">&#9660;</button><button class="opbtn ${p.op===1?'op1':'op2'}" onclick="flOp(${i})">Op ${p.op}</button></div></div>`;}).join('');
+}
+function flOp(i){SFX.tap();G.r4Plan[i].op=G.r4Plan[i].op===1?2:1;renderCrew();}
+function mvT(i,d){const n=i+d;if(n<0||n>=G.r4Plan.length)return;SFX.tap();[G.r4Plan[i],G.r4Plan[n]]=[G.r4Plan[n],G.r4Plan[i]];renderCrew();}
+
+async function runRound4(){
+  const tok=++runTok, sim=simSched(), fSec=Math.round(sim.ms*60);
+  G.sc.time=Math.max(50,Math.min(500,Math.round(500-Math.max(0,fSec-570)*.45)));
+  G.sc.bal=Math.round((sim.bal/100)*150);
+  showScreen('scr-stage'); setupCv(); resetStage(true,G.allK); setHUD('R4 • F1 Pit-Stop',false); S.rabsT=1; SFX.door();
+  S.ban='2-OPERATOR PARALLEL PIT-STOP IN PROGRESS'; S.bCol='#2563eb';
+  const dn=new Set(), rQ=()=>{document.getElementById('stage-queue').innerHTML=sim.sch.map(s=>`<div class="lrow ${dn.has(s.id)?'dn':''}"><span><b>Op ${s.op}</b> • ${s.name}</span><span class="pill ${dn.has(s.id)?'p-g':s.op===1?'p-b':'p-t'} tnum">${s.start.toFixed(1)}–${s.end.toFixed(1)}m</span></div>`).join('');}; rQ();
+  const l1=sim.sch.filter(s=>s.op===1).sort((a,b)=>a.start-b.start), l2=sim.sch.filter(s=>s.op===2).sort((a,b)=>a.start-b.start), scS=.42, c0=performance.now(), totMs=(sim.ms*scS*1000)/G.speed;
+  const clk=new Promise(res=>{(function tk(){if(tok!==runTok)return res();const f=Math.min(1,(performance.now()-c0)/Math.max(2200,totMs));S.sec=fSec*f;syncClk();if(f<1)requestAnimationFrame(tk);else res();})();});
+  const play=async(oi,ls)=>{for(const s of ls){if(tok!==runTok)return;const c=s.id==='star'?'starwheel':s.id==='nozzle'?'nozzle':s.id==='ipc'?'vial':s.id.startsWith('clear')?'spray':null;await walkTo(oi,s.x,c,tok);if(s.id==='ipc')S.rabsT=0;let fx=null;if(s.id==='star'){if(G.allK.has('quick_clamps')){S.clpT=1;SFX.snap();}else fx='bolts';}if(s.id==='fill_set'&&G.allK.has('centerline'))fx='centerline';if(s.id==='san_sign')fx='wipe';await doWork(oi,Math.max(.42,s.min*scS),0,false,`Op ${oi+1}: ${s.name}`,fx,'Parallel',tok);if(s.id==='star'&&G.allK.has('quick_clamps'))S.clpT=0;spk(s.x,166,oi===0?'#2563eb':'#0d9488',8);dn.add(s.id);rQ();}};
+  await Promise.all([clk,play(0,l1),play(1,l2)]);
+  if(tok!==runTok)return;
+  S.sec=fSec; syncClk(); S.rabsT=0; initVials('B'); setHUD('R4 • FINISH',true); spk(200,145,'#10b981',24); spk(200,145,'#38bdf8',16); SFX.win();
+  G.times[4]=fSec; G.dists[4]=Math.round(S.dist); G.doneR=4;
+  const tot=G.sc.time+G.sc.sort+G.sc.kaizen+G.sc.bal;
+  S.ban=`PIT-STOP COMPLETE: ${fmt(fSec)}${fSec<600?' — SUB-10 SMED!':''}`; S.bCol=fSec<600?'#10b981':'#2563eb';
+  await Sync.upsert(G.room,G.pid,{status:'Finished',round:4,r4Sec:fSec,timePts:G.sc.time,sortPts:G.sc.sort,kaizenPts:G.sc.kaizen,balPts:G.sc.bal,totalScore:tot});
+  setTimeout(()=>{if(tok!==runTok)return;if(Sync.online&&G.roomState.mode==='gated'&&G.roomState.phase!=='final')showWait('All 4 Rounds Complete',`Final Time: ${fmt(fSec)}`,'Waiting for the Facilitator to reveal the Championship Leaderboard.');else showChampionship();},1150);
+}
+
+/* ===== CHARTS & DEBRIEF ===== */
+function donutSVG(c,w,e){const t=Math.max(.1,c+w+e),r=38,ci=2*Math.PI*r,le=(e/t)*ci,lc=(c/t)*ci,lw=(w/t)*ci,wp=Math.round((w/Math.max(.1,c+w))*100);
+  return `<svg width="102" height="102" viewBox="0 0 104 104"><circle cx="52" cy="52" r="${r}" fill="none" stroke="#f1f5f9" stroke-width="12"/><g transform="rotate(-90 52 52)"><circle cx="52" cy="52" r="${r}" fill="none" stroke="#10b981" stroke-width="12" stroke-dasharray="${le} ${ci}"/><circle cx="52" cy="52" r="${r}" fill="none" stroke="#2563eb" stroke-width="12" stroke-dasharray="${lc} ${ci}" stroke-dashoffset="${-le}"/><circle cx="52" cy="52" r="${r}" fill="none" stroke="#e11d48" stroke-width="12" stroke-dasharray="${lw} ${ci}" stroke-dashoffset="${-(le+lc)}"/></g><text x="52" y="50" text-anchor="middle" font-size="17" font-weight="900" fill="${wp>35?'#e11d48':'#047857'}">${wp}%</text><text x="52" y="62" text-anchor="middle" font-size="7.8" font-weight="800" fill="#64748b">STOP WASTE</text></svg>`;}
+
+function stepSVG(){const w=230,h=106,pT=18,pB=22,pH=h-pT-pB,y=m=>pT+pH-(Math.min(70,m)/70)*pH,gy=y(10),sw=(w-16)/4;let b='';
+  for(let r=1;r<=4;r++){const x=8+(r-.5)*sw,s=G.times[r];if(s!==undefined){const m=s/60,yy=y(m),bh=Math.max(5,pT+pH-yy),c=m<=10?'#10b981':r===1?'#e11d48':'#2563eb';b+=`<rect x="${x-14}" y="${yy}" width="28" height="${bh}" rx="6" fill="${c}"/><text x="${x}" y="${yy-5}" text-anchor="middle" font-size="9" font-weight="900" fill="${c}">${m.toFixed(0)}m</text>`;}else b+=`<rect x="${x-14}" y="${pT+pH-12}" width="28" height="12" rx="5" fill="#e2e8f0" stroke="#cbd5e1" stroke-dasharray="3 2"/>`;b+=`<text x="${x}" y="${h-6}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#64748b">R${r}</text>`;}
+  return `<svg width="100%" viewBox="0 0 ${w} ${h}" style="display:block"><line x1="6" y1="${gy}" x2="${w-6}" y2="${gy}" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4 3"/><rect x="${w-50}" y="${gy-12}" width="44" height="12" rx="4" fill="#ecfdf5"/><text x="${w-28}" y="${gy-3.5}" text-anchor="middle" font-size="7.5" font-weight="900" fill="#047857">10m GOAL</text>${b}</svg>`;}
+
+function waterfallSVG(){
+  const m1=(G.times[1]||3900)/60,m2=(G.times[2]||2580)/60,m3=(G.times[3]||1100)/60,m4=(G.times[4]||500)/60;
+  const w=368,h=156,pT=22,pB=28,pH=h-pT-pB,mx=Math.max(70,m1+5),y=m=>pT+pH-(Math.max(0,m)/mx)*pH,gy=y(10);
+  const cols=[{l:'R1 Base',t:m1,b:0,v:`${m1.toFixed(1)}m`,c:'#e11d48',T:1},{l:'Separate',t:m1,b:m2,v:`-${Math.max(0,m1-m2).toFixed(1)}`,c:'#10b981',T:0},{l:'R2 Stop',t:m2,b:0,v:`${m2.toFixed(1)}m`,c:'#2563eb',T:1},{l:'Kaizen',t:m2,b:m3,v:`-${Math.max(0,m2-m3).toFixed(1)}`,c:'#7c3aed',T:0},{l:'R3 Stop',t:m3,b:0,v:`${m3.toFixed(1)}m`,c:'#2563eb',T:1},{l:'Pit-Crew',t:m3,b:m4,v:`-${Math.max(0,m3-m4).toFixed(1)}`,c:'#0d9488',T:0},{l:'R4 Final',t:m4,b:0,v:`${m4.toFixed(1)}m`,c:m4<10?'#059669':'#f59e0b',T:1}];
+  const sw=(w-14)/cols.length,bw=34; let sh='';
+  cols.forEach((c,i)=>{const x=7+(i+.5)*sw,yt=y(c.t),yb=y(c.b),bh=Math.max(4,yb-yt);sh+=`<rect x="${x-bw/2}" y="${yt}" width="${bw}" height="${bh}" rx="5" fill="${c.c}" fill-opacity="${c.T?1:.85}"/><text x="${x}" y="${yt-5}" text-anchor="middle" font-size="8.5" font-weight="900" fill="${c.c}">${c.v}</text><text x="${x}" y="${h-10}" text-anchor="middle" font-size="8" font-weight="800" fill="${c.T?'#0f172a':'#64748b'}">${c.l}</text>`;if(i<cols.length-1){const nx=7+(i+1.5)*sw,cy=c.T?yt:yb;sh+=`<line x1="${x+bw/2}" y1="${cy}" x2="${nx-bw/2}" y2="${cy}" stroke="#94a3b8" stroke-dasharray="2 2"/>`;}});
+  return `<svg width="100%" viewBox="0 0 ${w} ${h}" style="display:block"><line x1="4" y1="${gy}" x2="${w-4}" y2="${gy}" stroke="#10b981" stroke-width="1.4" stroke-dasharray="4 3"/><rect x="${w-52}" y="${gy-12}" width="46" height="11" rx="4" fill="#ecfdf5"/><text x="${w-29}" y="${gy-4}" text-anchor="middle" font-size="7" font-weight="900" fill="#047857">10m GOAL</text>${sh}</svg>`;
+}
+
+function splitHTML(r,k){
+  return `<div class="smed-t"><div class="smed-h"><div class="h-t">Activity</div><div class="h-e">External</div><div class="h-i">Internal (Stop)</div></div>`+ACTS.map(a=>{
+    const ex=r>=2&&a.ext, ev=evalAct(a,r>=3?k:new Set()), wc=WCOL[a.w].c;
+    if(ex) return `<div class="smed-r"><div class="slbl"><span class="slbl-m">${a.short}</span></div><div class="sext"><span class="bval tnum" style="color:var(--greenD)">${ev.tot.toFixed(0)}m</span><div class="bext" style="width:${Math.min(70,(ev.tot/10)*66)}%"></div></div><div class="sint"><span style="font-size:9px;font-weight:800;color:#94a3b8">0m stop</span></div></div>`;
+    const cp=Math.min(72,(ev.core/15)*72), wp=Math.min(72-cp,(ev.waste/15)*72);
+    return `<div class="smed-r"><div class="slbl"><span class="slbl-m">${a.short}</span>${ev.kz?`<span class="slbl-k">${ev.kz}</span>`:''}</div><div class="sext"></div><div class="sint"><div class="bstk" style="width:${Math.max(8,cp+wp)}%"><div class="sc" style="width:${(cp/Math.max(.1,cp+wp))*100}%"></div>${wp>.5?`<div class="sw" style="width:${(wp/Math.max(.1,cp+wp))*100}%;background:${wc}"></div>`:''}</div><span class="bval tnum" style="color:${ev.waste>0?wc:'var(--blue)'}">${ev.tot.toFixed(1)}m</span></div></div>`;
+  }).join('')+`</div>`;
+}
+
+function showDebrief(r){
+  showScreen('scr-debrief'); const s=G.times[r], k=r>=3?G.r3K:new Set();
+  document.getElementById('deb-pill').textContent=`Round ${r} X-Ray`; document.getElementById('deb-time').textContent=fmt(s); document.getElementById('deb-dist').textContent=G.dists[r]+'m';
+  const dp=document.getElementById('deb-delta'); if(r===1){dp.className='pill p-r';dp.textContent='Baseline: 65:00';}else{dp.className='pill p-g';dp.textContent=`-${Math.round((G.times[1]-s)/60)}m vs Base`;}
+  let tc=0,tw=0,te=0; ACTS.forEach(a=>{const ex=r>=2&&a.ext,ev=evalAct(a,k);if(ex)te+=ev.tot;else{tc+=ev.core;tw+=ev.waste;}});
+  document.getElementById('deb-waste').textContent=Math.round((tw/Math.max(.1,tc+tw))*100)+'%';
+  document.getElementById('deb-donut').innerHTML=donutSVG(tc,tw,te);
+  document.getElementById('deb-trend').innerHTML=stepSVG();
+  document.getElementById('deb-split-chart').innerHTML=splitHTML(r,k);
+  const ins={
+    1:['71% of Baseline Downtime Is Eliminable Waste','Every team starts from this 65-minute baseline. Note which steps can move outside the stop window and which have the largest waste bars.'],
+    2:[`Sorting Score: ${G.sc.sort}/200 pts • 22 Min Saved Free!`,'External prep now finishes while Batch A runs. Inspect the remaining internal bars before investing 10 Engineering Credits in Round 3.'],
+    3:[`Kaizen Score: ${G.sc.kaizen}/150 pts • ${Math.round((2580-s)/60)} Min Cut!`,'Next: deploy a 2-Operator Parallel Pit-Crew and 4 bonus credits in Round 4 to break the 10-minute barrier.']
+  };
+  document.getElementById('deb-ins-title').textContent=ins[r][0]; document.getElementById('deb-ins-body').textContent=ins[r][1];
+  const gw=Sync.online&&G.roomState.mode==='gated'&&(PRANK[G.roomState.phase]||0)<r+1;
+  document.getElementById('deb-next-btn').textContent=gw?`Ready for Round ${r+1} (Wait for Facilitator)`:`Continue to Round ${r+1}`;
+}
+function finishDebrief(){
+  SFX.tap(); const n=G.doneR+1;
+  if(Sync.online&&G.roomState.mode==='gated'&&(PRANK[G.roomState.phase]||0)<n) showWait(`Round ${G.doneR} Complete`,`Waiting for Round ${n}`,`Results synced to the Facilitator screen. Round ${n} unlocks after the debrief.`);
+  else launchRound(n);
+}
+
+/* ===== CHAMPIONSHIP & LEADERBOARD ===== */
+async function showChampionship(){
+  showScreen('scr-final'); const f=G.times[4]||540, tot=G.sc.time+G.sc.sort+G.sc.kaizen+G.sc.bal;
+  document.getElementById('final-room-pill').textContent=G.room;
+  document.getElementById('final-big-time').textContent=fmt(f);
+  document.getElementById('final-drop-pill').textContent=`-${Math.round(((3900-f)/3900)*100)}% vs Baseline`;
+  document.getElementById('final-score-pill').textContent=`${tot} / 1000 pts`;
+  document.getElementById('final-waterfall').innerHTML=waterfallSVG();
+  const pil=[['Final R4 Time',G.sc.time,500,'#2563eb'],['R2 Task Sorting',G.sc.sort,200,'#10b981'],['R3 Kaizen Saved',G.sc.kaizen,150,'#7c3aed'],['R4 Crew Balance',G.sc.bal,150,'#0d9488']];
+  document.getElementById('score-breakdown').innerHTML=pil.map(([l,v,m,c])=>`<div style="background:var(--soft);padding:9px 10px;border-radius:12px;border:1px solid var(--bd)"><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800"><span>${l}</span><span class="tnum" style="color:${c}">${v}/${m}</span></div><div style="height:5px;background:#e2e8f0;border-radius:99px;margin-top:5px;overflow:hidden"><div style="height:100%;width:${(v/m)*100}%;background:${c}"></div></div></div>`).join('');
+  await refreshPlayerLeaderboard();
+}
+async function refreshPlayerLeaderboard(){
+  let ps=await Sync.players(G.room);
+  if(!Sync.online&&ps.length<3) ps=[...ps,{id:'d1',name:'Line-1 Pioneers',shift:'Shift A',r4Sec:528,totalScore:925},{id:'d2',name:'Sterile Crew B',shift:'Shift B',r4Sec:654,totalScore:810},{id:'d3',name:'Filling Team C',shift:'Shift C',r4Sec:816,totalScore:685}];
+  ps.sort((a,b)=>(b.totalScore||0)-(a.totalScore||0)||(a.r4Sec||9999)-(b.r4Sec||9999));
+  document.getElementById('lb-count-pill').textContent=`${ps.length} Teams`;
+  const t3=[ps[1],ps[0],ps[2]], md=[['#64748b','2'],['#d97706','1'],['#b45309','3']];
+  document.getElementById('podium-box').innerHTML=t3.map((e,i)=>e?`<div class="pslot ${i===1?'g1':''}"><div style="display:grid;place-items:center">${I.med(md[i][0],md[i][1],i===1?32:26)}</div><div style="font-size:11.5px;font-weight:900;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e.name}</div><div class="tnum" style="font-size:13.5px;font-weight:900;color:var(--blue)">${fmt(e.r4Sec)}</div><div class="tnum" style="font-size:10px;font-weight:800;color:var(--ink3)">${e.totalScore||0} pts</div></div>`:`<div></div>`).join('');
+  document.getElementById('lb-list').innerHTML=ps.map((e,i)=>`<div class="lbrow ${e.id===G.pid?'me':''}"><div style="display:flex;align-items:center;gap:9px;min-width:0"><span class="tnum" style="font-weight:900;color:var(--ink3);width:24px">#${i+1}</span><div style="min-width:0"><div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e.name} ${e.id===G.pid?'(You)':''}</div><div style="font-size:10.5px;color:var(--ink2)">${e.shift||'Shift A'}</div></div></div><div style="text-align:right;flex-shrink:0"><div class="tnum" style="font-size:13.5px;font-weight:900;color:var(--greenD)">${fmt(e.r4Sec)}</div><div class="tnum" style="font-size:10.5px;font-weight:700;color:var(--ink2)">${e.totalScore||0} pts</div></div></div>`).join('');
+}
+function resetToHome(){runTok++;Sync.unwatchState();SFX.tap();showScreen('scr-welcome');}
+
+/* ===== FACILITATOR / ADMIN CONSOLE (UP TO 50 TEAMS) ===== */
+let adm={room:'SUITE-01',state:{phase:'lobby',mode:'gated'},players:{}};
+function openAdminAuth(){
+  const pin=prompt('Enter Facilitator PIN (Default: 1234):','1234');
+  if(pin!==ADMIN_PIN){if(pin!==null){SFX.err();toast('Incorrect Facilitator PIN.','warn');}return;}
+  SFX.ok(); document.getElementById('adm-room-inp').value=(document.getElementById('inp-room').value.trim()||'SUITE-01').toUpperCase();
+  showScreen('scr-admin'); adminAttachRoom();
+}
+function adminAttachRoom(){
+  adm.room=(document.getElementById('adm-room-inp').value.trim()||'SUITE-01').toUpperCase();
+  Sync.watchAdmin(adm.room,obj=>{adm.state=obj.state||{phase:'lobby',mode:'gated'};adm.players=obj.players||{};renderAdm();});
+  toast(`Connected to Room ${adm.room}`,'ok',1700);
+}
+async function adminSetMode(m){SFX.tap();adm.state.mode=m;await Sync.setState(adm.room,{mode:m});renderAdm();}
+async function adminSetPhase(p){SFX.ok();adm.state.phase=p;await Sync.setState(adm.room,{phase:p,mode:adm.state.mode});renderAdm();toast(`Room ${adm.room}: ${p.toUpperCase()}`,'ok',1800);}
+async function adminResetRoom(){if(!confirm(`Clear all teams and reset ${adm.room} to Lobby?`))return;SFX.err();await Sync.clear(adm.room);adm.state={phase:'lobby',mode:'gated'};adm.players={};renderAdm();toast('Room reset to Lobby.');}
+async function adminSeedDemoTeams(){
+  SFX.ok(); const ns=['Line-1 Alpha','Line-2 Bravo','Sterile Crew C','Vial Ops D','Shift-A Eagles','Packing Pros','Cleanroom Ops','QA Champions'];
+  for(let i=0;i<ns.length;i++){
+    const r3=Math.round((17.8+Math.random()*14)*60), r4=Math.round((7.8+Math.random()*6.5)*60), sp=140+Math.floor(Math.random()*61), kp=Math.min(150,Math.round(((2580-r3)/1512)*150)), bp=105+Math.floor(Math.random()*45), tp=Math.max(50,Math.min(500,Math.round(500-Math.max(0,r4-570)*.45)));
+    await Sync.upsert(adm.room,'demo_'+(i+1),{name:ns[i],shift:['Shift A','Shift B','Shift C'][i%3],status:i<6?'Finished':'R3 Done',round:i<6?4:3,r1Sec:3900,r2Sec:2580,r3Sec:r3,r4Sec:i<6?r4:null,sortPts:sp,kaizenPts:kp,balPts:i<6?bp:0,timePts:i<6?tp:0,totalScore:i<6?(sp+kp+bp+tp):(sp+kp)});
+  }
+  if(!Sync.online){adm.players=Sync.lget(adm.room).players;renderAdm();}
+  toast('Added 8 demo teams.');
+}
+function copyRoomJoinLink(){navigator.clipboard?.writeText(`${location.origin}${location.pathname}?room=${encodeURIComponent(adm.room)}`).catch(()=>{});SFX.ok();toast(`Join link copied for ${adm.room}!`);}
+function renderAdm(){
+  const {phase,mode}=adm.state;
+  document.getElementById('tog-gated').classList.toggle('on',mode==='gated');
+  document.getElementById('tog-free').classList.toggle('on',mode==='self');
+  document.getElementById('adm-mode-help').textContent=mode==='gated'?'Teams pause after each round until you unlock the next round — ideal for room debriefs.':'Launch Round 1 once and teams progress smoothly through Rounds 1–4 at their own pace.';
+  ['lobby','r1','r2','r3','r4','final'].forEach(p=>document.getElementById('ph-'+p).classList.toggle('on',phase===p));
+  const ls=Object.values(adm.players||{}), fin=ls.filter(p=>p.r4Sec!=null);
+  document.getElementById('ak-teams').textContent=ls.length; document.getElementById('ak-done').textContent=fin.length;
+  document.getElementById('ak-avg').textContent=fin.length?fmt(fin.reduce((a,b)=>a+b.r4Sec,0)/fin.length):'--:--';
+  document.getElementById('ak-best').textContent=fin.length?fmt(Math.min(...fin.map(p=>p.r4Sec))):'--:--';
+  renderAdminTable();
+}
+function renderAdminTable(){
+  const q=(document.getElementById('adm-search').value||'').toLowerCase();
+  const ls=Object.values(adm.players||{}).filter(p=>!q||(p.name||'').toLowerCase().includes(q)||(p.shift||'').toLowerCase().includes(q)).sort((a,b)=>(b.totalScore||0)-(a.totalScore||0)||(a.r4Sec||9999)-(b.r4Sec||9999));
+  const tb=document.getElementById('adm-tbody');
+  if(!ls.length){tb.innerHTML=`<tr><td colspan="11" style="text-align:center;color:var(--ink3);padding:24px">No teams in ${adm.room} yet. Click "+8 Demo Teams" to preview.</td></tr>`;return;}
+  tb.innerHTML=ls.map((p,i)=>{const sc=p.status==='Finished'?'p-g':(p.status||'').includes('Active')?'p-b':'p-s';return`<tr><td class="tnum" style="color:var(--ink3)">#${i+1}</td><td><div>${p.name}</div><div style="font-size:10px;color:var(--ink3)">${p.shift||'Shift A'}</div></td><td><span class="pill ${sc}">${p.status||'Lobby'}</span></td><td class="tnum">${fmt(p.r1Sec)}</td><td class="tnum">${fmt(p.r2Sec)}</td><td class="tnum">${fmt(p.r3Sec)}</td><td class="tnum" style="color:${p.r4Sec&&p.r4Sec<600?'var(--greenD)':'var(--ink)'};font-weight:900">${fmt(p.r4Sec)}</td><td class="tnum">${p.sortPts||0}</td><td class="tnum">${p.kaizenPts||0}</td><td class="tnum">${p.balPts||0}</td><td class="tnum" style="color:var(--blue);font-weight:900">${p.totalScore||0}</td></tr>`;}).join('');
+}
+function exportAdminCSV(){
+  const ls=Object.values(adm.players||{}).sort((a,b)=>(b.totalScore||0)-(a.totalScore||0)), rows=[['Rank','Team','Shift','Status','R1','R2','R3','R4_Final','Sort_Pts','Kaizen_Pts','Balance_Pts','Time_Pts','Total_Score']];
+  ls.forEach((p,i)=>rows.push([i+1,p.name,p.shift||'',p.status||'',fmt(p.r1Sec),fmt(p.r2Sec),fmt(p.r3Sec),fmt(p.r4Sec),p.sortPts||0,p.kaizenPts||0,p.balPts||0,p.timePts||0,p.totalScore||0]));
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')],{type:'text/csv'})); a.download=`SMED_${adm.room}.csv`; a.click(); SFX.ok();
+}
+function exitAdminConsole(){Sync.unwatchAdmin();SFX.tap();showScreen('scr-welcome');}
+</script>
+</body>
+</html>
