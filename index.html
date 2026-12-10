@@ -761,28 +761,119 @@ const doWork=(i,rs,gm,dt,lbl,fx,tag,t)=>new Promise(res=>{
 });
 
 /* ===== ROUND 1: STANDARDIZED 65:00 BASELINE ===== */
-async function startR1(){
-  const tok=++runTok; showScreen('scr-stage'); setupCv(); resetStage(false,new Set()); setHUD('R1 • Baseline',false); SFX.door();
-  const dn=new Set(), rL=aid=>{document.getElementById('stage-queue').innerHTML=ACTS.map(a=>`<div class="lrow ${a.id===aid?'act':dn.has(a.id)?'dn':''}"><span>${a.name}</span><span class="pill ${dn.has(a.id)?'p-s':'p-r'} tnum">${(a.core+a.waste).toFixed(1)}m</span></div>`).join('');};
-  for(const a of ACTS){
-    if(tok!==runTok)return; rL(a.id); const ev=evalAct(a,new Set());
-    S.ban=`${a.name.toUpperCase()} (${ev.tot}m)`; S.bCol='#0b1528';
-    await walkTo(0,a.sx,null,tok);
-    if(a.id==='wash'){S.ban='WAITING FOR AUTOCLAVE STERILIZATION...';S.bCol='#e11d48';await doWork(0,.9,8,true,'Autoclave Sterilization Wait','autoclave','Search/Wait',tok);}
-    await walkTo(0,a.tx,a.car,tok);
-    if(['clear','wash','star','align'].includes(a.id)) S.rabsT=1;
-    const fx=a.id==='clear'?'wipe':a.id==='star'?'bolts':null;
-    if(a.id==='align'){S.vials[3].tip=true;spk(200,174,'#e11d48',14);SFX.err();flt(200,140,'Vial Tipped — Re-Adjusting','#e11d48');}
-    await doWork(0,.85,a.id==='wash'?ev.tot-8:ev.tot,true,a.name,fx,WCOL[a.w].l+' Waste',tok);
-    if(a.id==='align') S.rabsT=0; dn.add(a.id);
-  }
-  if(tok!==runTok)return; rL(null); S.sec=3900; syncClk(); initVials('B'); setHUD('R1 • Complete',true); SFX.ok();
-  S.ban='BATCH B RUNNING — STANDARD BASELINE: 65:00'; S.bCol='#10b981';
-  G.times[1]=3900; G.dists[1]=Math.round(S.dist); G.doneR=1;
-  await Sync.upsert(G.room,G.pid,{status:'R1 Done',round:1,r1Sec:3900});
-  setTimeout(()=>{if(tok===runTok)showDebrief(1);},900);
+/* ===== ROUND 1: MANUAL BASELINE (65:00 STANDARDIZED) ===== */
+const MAN_DEPS = { wash:['clear'], star:['clear'], align:['wash','star'], ipc:['align'] };
+let manState = null;
+
+function startR1(){
+  const tok = ++runTok;
+  showScreen('scr-stage'); setupCv(); resetStage(false, new Set());
+  setHUD('R1 • Baseline', false); SFX.door();
+  S.ban = 'LINE STOPPED — TAP A TASK TO MOVE OPERATOR'; S.bCol = '#e11d48';
+  document.getElementById('dock-title').textContent = 'Tap any unlocked task below to move operator';
+  manState = { round: 1, tok, dn: new Set(), busy: false, stopped: true };
+  renderManualQueue();
 }
 
+function renderManualQueue(){
+  const st = manState; if(!st || st.tok !== runTok) return;
+  const ex = ACTS.filter(a => a.ext), inA = ACTS.filter(a => !a.ext);
+  const list = st.round === 1 ? ACTS : [...ex, ...inA];
+  const exAllDone = ex.every(a => st.dn.has(a.id));
+
+  let html = '';
+  if(st.round === 2 && !st.stopped && exAllDone){
+    html += `<button class="btn btn-r" style="margin-bottom:8px;padding:11px" onclick="manualStopLineR2()">External Prep Done — Stop Batch A for Internal Tasks</button>`;
+  }
+
+  html += list.map(a => {
+    const isDn = st.dn.has(a.id), isAct = st.activeId === a.id;
+    const lockedExt = st.round === 2 && !st.stopped && !a.ext;
+    const lockedDep = (MAN_DEPS[a.id] || []).some(d => !st.dn.has(d));
+    const locked = !isDn && (lockedExt || lockedDep);
+    const pillCls = isDn ? 'p-s' : (st.round === 2 && a.ext) ? 'p-g' : locked ? 'p-s' : 'p-r';
+    const pillTxt = isDn ? 'Done' : (st.round === 2 && a.ext) ? `Ext ${(a.core+a.waste).toFixed(0)}m` : `${(a.core+a.waste).toFixed(1)}m`;
+    return `<div class="lrow ${isAct?'act':isDn?'dn':''}" style="cursor:${isDn||st.busy?'default':'pointer'};opacity:${locked?'.58':'1'}" onclick="tapManualTask('${a.id}')">
+      <span>${a.name}</span>
+      <span class="pill ${pillCls} tnum">${pillTxt}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('stage-queue').innerHTML = html;
+}
+
+function manualStopLineR2(){
+  if(!manState || manState.busy) return;
+  manState.stopped = true;
+  setHUD('R2 • Internal Only', false); SFX.door();
+  S.ban = 'LINE STOPPED — TAP INTERNAL TASKS TO MOVE OPERATOR'; S.bCol = '#e11d48';
+  document.getElementById('dock-title').textContent = 'Line stopped — tap an internal task below';
+  renderManualQueue();
+}
+
+async function tapManualTask(id){
+  const st = manState;
+  if(!st || st.tok !== runTok || st.busy || st.dn.has(id)) return;
+  const a = ACTS.find(x => x.id === id);
+
+  if(st.round === 2 && !st.stopped && !a.ext){
+    SFX.err(); toast('Finish green External prep first, then stop Batch A!', 'warn', 2200); return;
+  }
+  const miss = (MAN_DEPS[id] || []).filter(d => !st.dn.has(d));
+  if(miss.length){
+    const req = ACTS.find(x => x.id === miss[0]).short;
+    SFX.err(); toast(`GMP order: complete "${req}" first.`, 'warn', 2000); return;
+  }
+
+  st.busy = true; st.activeId = id; SFX.tap(); renderManualQueue();
+  const tok = st.tok, ev = evalAct(a, new Set());
+  const isExtRun = (st.round === 2 && a.ext);
+  S.ban = `${isExtRun ? 'EXTERNAL: ' : ''}${a.name.toUpperCase()} (${ev.tot}m)`;
+  S.bCol = isExtRun ? '#059669' : '#0b1528';
+
+  if(a.id === 'wash'){
+    await walkTo(0, a.sx, null, tok);
+    S.ban = 'WAITING FOR AUTOCLAVE STERILIZATION...'; S.bCol = '#e11d48';
+    await doWork(0, .85, 8, true, 'Autoclave Sterilization Wait', 'autoclave', 'Search/Wait', tok);
+  } else if(a.sx !== a.tx || st.round === 1){
+    await walkTo(0, a.sx, null, tok);
+  }
+
+  await walkTo(0, a.tx, a.car, tok);
+  if(['clear','wash','star','align'].includes(a.id)) S.rabsT = 1;
+  if(a.id === 'ipc') S.rabsT = 0;
+
+  const fx = a.id === 'clear' ? 'wipe' : a.id === 'star' ? 'bolts' : null;
+  if(a.id === 'align' && st.round === 1){
+    S.vials[3].tip = true; spk(200, 174, '#e11d48', 14); SFX.err();
+    flt(200, 140, 'Vial Tipped — Re-Adjusting', '#e11d48');
+  }
+  await doWork(0, isExtRun ? .6 : .8, a.id === 'wash' ? ev.tot - 8 : ev.tot, !isExtRun, (isExtRun ? 'External: ' : '') + a.name, fx, isExtRun ? '0m Stop' : WCOL[a.w].l + ' Waste', tok);
+  if(a.id === 'align') S.rabsT = 0;
+
+  if(tok !== runTok) return;
+  st.dn.add(id); st.busy = false; st.activeId = null; SFX.ok();
+  renderManualQueue();
+
+  if(st.dn.size === ACTS.length){
+    S.rabsT = 0;
+    const exactSec = st.round === 1 ? 3900 : 2580;
+    S.sec = exactSec; syncClk(); initVials('B');
+    setHUD(`R${st.round} • Complete`, true);
+    S.ban = st.round === 1 ? 'BATCH B RUNNING — STANDARD BASELINE: 65:00' : 'SEPARATION COMPLETE: 43:00 (-22 MIN SAVED)';
+    S.bCol = '#10b981';
+    G.times[st.round] = exactSec; G.dists[st.round] = Math.round(S.dist); G.doneR = st.round;
+    const patch = st.round === 1
+      ? { status:'R1 Done', round:1, r1Sec:3900 }
+      : { status:'R2 Done', round:2, r2Sec:2580, sortPts:G.sc.sort };
+    await Sync.upsert(G.room, G.pid, patch);
+    setTimeout(() => { if(tok === runTok) showDebrief(st.round); }, 900);
+  } else if(st.round === 2 && !st.stopped && ACTS.filter(x => x.ext).every(x => st.dn.has(x.id))){
+    S.ban = 'ALL EXTERNAL PREP DONE — TAP RED BUTTON TO STOP LINE'; S.bCol = '#059669';
+    document.getElementById('dock-title').textContent = 'External prep complete! Tap the red button to stop Batch A.';
+  } else {
+    document.getElementById('dock-title').textContent = 'Tap the next task to move operator';
+  }
+}
 /* ===== ROUND 2: GAMIFIED EXTERNAL VS INTERNAL SORTING (200 PTS) ===== */
 let sg={deck:[],i:0,sc:0,str:0,miss:false,em:0};
 function startR2Sort(){sg={deck:[...ACTS].sort(()=>Math.random()-.5),i:0,sc:0,str:0,miss:false,em:0};renderSort();showScreen('scr-sort');}
@@ -813,25 +904,14 @@ function submitSortChoice(chExt){
     fb.innerHTML=`${I.shd()}<span>${a.err}</span>`; document.getElementById('sort-streak').textContent='Streak: 0';
   }
 }
-async function runR2Live(){
-  const tok=++runTok; G.sc.sort=sg.sc; showScreen('scr-stage'); setupCv(); resetStage(false,new Set()); setHUD('R2 • External Prep',true);
-  const ex=ACTS.filter(a=>a.ext), inA=ACTS.filter(a=>!a.ext), dn=new Set();
-  const rQ=aid=>{document.getElementById('stage-queue').innerHTML=[...ex,...inA].map(t=>`<div class="lrow ${t.id===aid?'act':dn.has(t.id)?'dn':''}"><span>${t.name}</span><span class="pill ${dn.has(t.id)?'p-s':t.ext?'p-g':'p-r'}">${dn.has(t.id)?'Done':t.ext?'External':'Internal'}</span></div>`).join('');};
-  S.ban='BATCH A RUNNING — EXTERNAL PREP (0m STOP)'; S.bCol='#059669';
-  for(const a of ex){if(tok!==runTok)return;rQ(a.id);await walkTo(0,a.sx,null,tok);await walkTo(0,a.tx,a.car,tok);await doWork(0,.6,a.core+a.waste,false,`External: ${a.name}`,null,'0m Stop',tok);dn.add(a.id);}
-  if(tok!==runTok)return; setHUD('R2 • Internal Only',false); S.ban='LINE STOPPED — INTERNAL TASKS ONLY'; S.bCol='#e11d48'; SFX.door();
-  for(const a of inA){
-    if(tok!==runTok)return; rQ(a.id); const ev=evalAct(a,new Set());
-    if(a.id==='wash'){await walkTo(0,a.sx,null,tok);await doWork(0,.8,8,true,'Autoclave Sterilization Wait','autoclave','Search/Wait',tok);}else if(a.sx!==a.tx)await walkTo(0,a.sx,null,tok);
-    await walkTo(0,a.tx,a.car,tok); if(['clear','wash','star','align'].includes(a.id))S.rabsT=1;
-    await doWork(0,.8,a.id==='wash'?ev.tot-8:ev.tot,true,a.name,a.id==='clear'?'wipe':a.id==='star'?'bolts':null,WCOL[a.w].l,tok);
-    if(a.id==='align')S.rabsT=0; dn.add(a.id);
-  }
-  if(tok!==runTok)return; S.sec=2580; syncClk(); initVials('B'); setHUD('R2 • Complete',true); SFX.ok();
-  S.ban='SEPARATION COMPLETE: 43:00 (-22 MIN SAVED)'; S.bCol='#10b981';
-  G.times[2]=2580; G.dists[2]=Math.round(S.dist); G.doneR=2;
-  await Sync.upsert(G.room,G.pid,{status:'R2 Done',round:2,r2Sec:2580,sortPts:G.sc.sort});
-  setTimeout(()=>{if(tok===runTok)showDebrief(2);},900);
+function runR2Live(){
+  const tok = ++runTok; G.sc.sort = sg.sc;
+  showScreen('scr-stage'); setupCv(); resetStage(false, new Set());
+  setHUD('R2 • External Prep', true);
+  S.ban = 'BATCH A RUNNING — TAP GREEN EXTERNAL TASKS FIRST'; S.bCol = '#059669';
+  document.getElementById('dock-title').textContent = 'Tap the 3 green External tasks while Batch A runs';
+  manState = { round: 2, tok, dn: new Set(), busy: false, stopped: false };
+  renderManualQueue();
 }
 
 /* ===== ROUND 3 & BONUS: KAIZEN BUDGET (150 PTS) ===== */
